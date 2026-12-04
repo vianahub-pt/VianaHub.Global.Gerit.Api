@@ -1,5 +1,5 @@
 # -------- BUILD STAGE --------
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copia o arquivo da solution
@@ -16,7 +16,7 @@ RUN dotnet publish src/VianaHub.Global.Gerit.Api/VianaHub.Global.Gerit.Api.cspro
     -c Release -o /app/publish
 
 # -------- RUNTIME STAGE --------
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
 COPY --from=build /app/publish .
