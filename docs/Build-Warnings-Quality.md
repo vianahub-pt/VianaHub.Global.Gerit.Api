@@ -82,7 +82,7 @@ A árvore foi capturada com `dotnet list VianaHub.Global.Gerit.sln package --inc
 | Tests / Moq | 4.20.3 solicitado, 4.20.69 resolvido | 4.20.69 explícito | Elimina NU1603; mantém a versão já executada pelos testes |
 | Infra.Data / Microsoft.IdentityModel.Protocols.OpenIdConnect | 6.35.0 transitivo | 8.14.0 explícito | Alinha a família IdentityModel já exigida em 8.14.0 pelo AutoMapper |
 
-AutoMapper 16.1.1 introduzia JsonWebTokens/Tokens 8.14.0; EF SqlServer 8.0.11 → SqlClient 5.1.6 introduzia OIDC/JWT 6.35.0; JwtBearer 8.0.11 introduzia OIDC/JWT 7.1.2. A referência de alinhamento propaga OIDC, Protocols, JWT, JsonWebTokens, Tokens, Logging e Abstractions 8.14.0 aos projetos consumidores. .NET 8 foi mantido. Não houve upgrade arbitrário de framework, downgrade, referência repetida por projeto nem alteração de pacote externo.
+AutoMapper 16.1.1 introduzia JsonWebTokens/Tokens 8.14.0; EF SqlServer 8.0.11 → SqlClient 5.1.6 introduzia OIDC/JWT 6.35.0; JwtBearer 8.0.11 introduzia OIDC/JWT 7.1.2. A referência de alinhamento propaga OIDC, Protocols, JWT, JsonWebTokens, Tokens, Logging e Abstractions 8.14.0 aos projetos consumidores. Naquela alteração de dependências, .NET 8 foi mantido; a migração .NET 10 foi autorizada e concluída posteriormente. Não houve downgrade, referência repetida por projeto nem alteração de pacote externo naquela alteração.
 
 A mistura IdentityModel era um risco real de leitura/validação, mas não a origem das centenas de avisos nullable. O teste de emissão RSA valida agora o mesmo token com JsonWebTokenHandler e JwtSecurityTokenHandler, mantendo assinatura RS256, issuer, audience e lifetime ativos.
 

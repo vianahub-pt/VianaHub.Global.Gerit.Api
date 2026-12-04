@@ -24,10 +24,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Validate PR source branch policy
         if: github.event_name == 'pull_request'
@@ -71,16 +71,58 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore solution
         run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror
 
       - name: Build Release (zero warning gate)
         run: dotnet build VianaHub.Global.Gerit.sln --configuration Release --no-restore --no-incremental -warnaserror
+
+      - name: Build .NET 10 container image (no push)
+        run: docker build --tag gerit-api:validation .
+
+      - name: Smoke-test container without database access
+        shell: bash
+        env:
+          ConnectionStrings__DefaultConnection: 'Server=127.0.0.1,1;Database=GeritContainerValidation;User ID=invalid;Password=invalid;Encrypt=False;Connect Timeout=1;Pooling=False'
+          ConnectionStrings__HangfireConnection: 'Server=127.0.0.1,1;Database=GeritContainerValidation;User ID=invalid;Password=invalid;Encrypt=False;Connect Timeout=1;Pooling=False'
+          JwtKeyManagement__EncryptionKey: gerit-container-validation-placeholder-key-32-chars-minimum
+          ASPNETCORE_URLS: http://+:8080
+        run: |
+          set -euo pipefail
+          container_name=gerit-api-validation
+          cleanup() {
+            docker rm --force "$container_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run --detach --rm \
+            --name "$container_name" \
+            --publish 127.0.0.1::8080 \
+            --env ASPNETCORE_URLS \
+            --env ConnectionStrings__DefaultConnection \
+            --env ConnectionStrings__HangfireConnection \
+            --env JwtKeyManagement__EncryptionKey \
+            gerit-api:validation
+
+          host_port="$(docker port "$container_name" 8080/tcp | sed 's/.*://')"
+          for attempt in $(seq 1 30); do
+            if curl --silent --show-error --fail "http://127.0.0.1:${host_port}/health"; then
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Status}}' "$container_name")" != running ]; then
+              docker logs "$container_name"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          docker logs "$container_name"
+          exit 1
 
   tests:
     name: Tests
@@ -91,10 +133,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore solution
         run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror

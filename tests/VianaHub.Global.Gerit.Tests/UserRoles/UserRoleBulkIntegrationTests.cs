@@ -10,7 +10,7 @@ namespace VianaHub.Global.Gerit.Tests.UserRoles;
 public sealed class UserRoleBulkIntegrationTests
 {
     [SqlServerIntegrationFact]
-    public async Task CreateMany_PersistsBothAssociationsForEligibleParents()
+    public async Task CreateMany_RejectsMultipleRolesForOneUserAtomically()
     {
         var tenants = new SqlTestTenantFixture();
         var (tenantId, _) = await tenants.CreateAsync();
@@ -46,10 +46,11 @@ public sealed class UserRoleBulkIntegrationTests
                 await using var context = new GeritDbContext(
                     new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(db).Options);
                 var repository = new UserRoleDataRepository(context);
-                Assert.True(await repository.CreateManyAsync(
-                    ids.Select(id => new UserRolesEntity(tenantId, userId, id)).ToArray(), CancellationToken.None));
+                await Assert.ThrowsAsync<VianaHub.Global.Gerit.Domain.Exceptions.UserRoleConflictException>(() =>
+                    repository.CreateManyAsync(
+                        ids.Select(id => new UserRolesEntity(tenantId, userId, id)).ToArray(), userId, "BulkUpload", CancellationToken.None));
                 var persisted = await repository.GetByUserAsync(tenantId, userId, CancellationToken.None);
-                Assert.Equal(ids.Order(), persisted.Select(association => association.RoleId));
+                Assert.Empty(persisted);
             }
             finally
             {

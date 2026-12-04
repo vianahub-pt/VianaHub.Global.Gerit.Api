@@ -56,6 +56,21 @@ public class CurrentUserApiService : ICurrentUserService
         return 0;
     }
 
+    public int GetAuthenticatedUserId()
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true)
+            return 0;
+
+        var value = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("sub")?.Value
+            ?? user.FindFirst("userId")?.Value
+            ?? user.FindFirst("user_id")?.Value
+            ?? user.FindFirst("uid")?.Value;
+
+        return int.TryParse(value, out var userId) && userId > 0 ? userId : 0;
+    }
+
     /// <summary>
     /// Obtém o TenantId do usuário logado
     /// Ordem de busca: 1) Token JWT (claims: tenant_id, tenantId) 2) Header x-tenant-id

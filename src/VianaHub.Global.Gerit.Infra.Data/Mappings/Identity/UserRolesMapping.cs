@@ -33,8 +33,8 @@ public class UserRolesMapping : IEntityTypeConfiguration<UserRolesEntity>
             .IsRequired();
 
         // Índices
-        // Unique constraint: nao pode duplicar (Tenant, User, Role)
-        builder.HasAlternateKey(x => new { x.TenantId, x.UserId, x.RoleId })
+        // Um utilizador pode ter, no máximo, uma role por tenant.
+        builder.HasAlternateKey(x => new { x.TenantId, x.UserId })
             .HasName("UQ_UserRoles");
 
         // Relacionamentos

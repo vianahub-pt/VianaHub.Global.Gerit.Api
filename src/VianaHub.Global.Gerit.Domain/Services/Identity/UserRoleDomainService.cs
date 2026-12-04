@@ -39,7 +39,10 @@ public class UserRoleDomainService : IUserRoleDomainService
         return await _repository.ExistsAsync(tenantId, userId, roleId, ct);
     }
 
-    public async Task<bool> CreateAsync(UserRolesEntity entity, CancellationToken ct)
+    public Task<bool> ExistsForUserAsync(int tenantId, int userId, CancellationToken ct) =>
+        _repository.ExistsForUserAsync(tenantId, userId, ct);
+
+    public async Task<bool> CreateAsync(UserRolesEntity entity, int actorUserId, CancellationToken ct)
     {
         var validation = await _validator.ValidateAsync(entity, ct);
         if (!validation.IsValid)
@@ -49,10 +52,27 @@ public class UserRoleDomainService : IUserRoleDomainService
             return false;
         }
 
-        return await _repository.CreateAsync(entity, ct);
+        return await _repository.CreateAsync(entity, actorUserId, ct);
     }
-    public async Task<bool> DeleteAsync(int tenantId, int userId, int roleId, CancellationToken ct)
+
+    public Task<bool> CreateManyAsync(IReadOnlyCollection<UserRolesEntity> entities, int actorUserId, CancellationToken ct) =>
+        _repository.CreateManyAsync(entities, actorUserId, "BulkUpload", ct);
+
+    public async Task<UserRoleUpdateOperation> ReplaceRoleAsync(int tenantId, int actorUserId, int userId, int roleId, CancellationToken ct)
     {
-        return await _repository.DeleteAsync(tenantId, userId, roleId, ct);
+        var candidate = new UserRolesEntity(tenantId, userId, roleId);
+        var validation = await _validator.ValidateAsync(candidate, ct);
+        if (!validation.IsValid)
+        {
+            foreach (var error in validation.Errors)
+                _notify.Add(error.ErrorMessage, 400);
+            return new(UserRoleUpdateResult.InvalidInput);
+        }
+
+        return await _repository.ReplaceRoleAsync(tenantId, actorUserId, userId, roleId, ct);
+    }
+    public async Task<bool> DeleteAsync(int tenantId, int actorUserId, int userId, int roleId, CancellationToken ct)
+    {
+        return await _repository.DeleteAsync(tenantId, actorUserId, userId, roleId, ct);
     }
 }
