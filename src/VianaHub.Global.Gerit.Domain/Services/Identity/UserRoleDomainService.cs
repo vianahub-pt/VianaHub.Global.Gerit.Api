@@ -55,7 +55,7 @@ public class UserRoleDomainService : IUserRoleDomainService
         return await _repository.CreateAsync(entity, ct);
     }
 
-    public async Task<UserRoleUpdateResult> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct)
+    public async Task<UserRoleUpdateOperation> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct)
     {
         var candidate = new UserRolesEntity(tenantId, userId, roleId);
         var validation = await _validator.ValidateAsync(candidate, ct);
@@ -63,7 +63,7 @@ public class UserRoleDomainService : IUserRoleDomainService
         {
             foreach (var error in validation.Errors)
                 _notify.Add(error.ErrorMessage, 400);
-            return UserRoleUpdateResult.InvalidInput;
+            return new(UserRoleUpdateResult.InvalidInput);
         }
 
         return await _repository.ReplaceRoleAsync(tenantId, userId, roleId, ct);

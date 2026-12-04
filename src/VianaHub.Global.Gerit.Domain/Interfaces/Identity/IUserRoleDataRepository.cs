@@ -13,7 +13,7 @@ public interface IUserRoleDataRepository
 
     Task<bool> CreateAsync(UserRolesEntity entity, CancellationToken ct);
     Task<bool> CreateManyAsync(IReadOnlyCollection<UserRolesEntity> entities, CancellationToken ct);
-    Task<UserRoleUpdateResult> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct);
+    Task<UserRoleUpdateOperation> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct);
     Task<bool> DeleteAsync(int tenantId, int userId, int roleId, CancellationToken ct);
 }
 
@@ -26,3 +26,5 @@ public enum UserRoleUpdateResult
     RoleNotFound,
     MultipleAssociations
 }
+
+public sealed record UserRoleUpdateOperation(UserRoleUpdateResult Result, UserRolesEntity? Association = null);

@@ -1143,6 +1143,7 @@
   "Application.Service.UserRole.Activate.ResourceNotFound": "Função do usuário não encontrada",
   "Application.Service.UserRole.BulkUpload.EmptyFile": "O arquivo CSV está vazio",
   "Application.Service.UserRole.Create.ResourceAlreadyExists": "Já existe esta função para este usuário",
+  "Application.Service.UserRole.ConcurrentChange": "A associação de funções foi alterada por outra operação. Atualize os dados e tente novamente",
   "Application.Service.UserRole.Deactivate.ResourceNotFound": "Função do usuário não encontrada",
   "Application.Service.UserRole.Delete.ResourceNotFound": "Função do usuário não encontrada",
   "Application.Service.UserRole.GetById.ResourceNotFound": "Função do usuário não encontrada ou inativa",

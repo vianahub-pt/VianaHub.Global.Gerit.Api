@@ -12,6 +12,6 @@ public interface IUserRoleDomainService
     Task<bool> ExistsForUserAsync(int tenantId, int userId, CancellationToken ct);
 
     Task<bool> CreateAsync(UserRolesEntity entity, CancellationToken ct);
-    Task<UserRoleUpdateResult> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct);
+    Task<UserRoleUpdateOperation> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct);
     Task<bool> DeleteAsync(int tenantId, int userId, int roleId, CancellationToken ct);
 }

@@ -1144,6 +1144,7 @@
   "Application.Service.UserRole.Activate.ResourceNotFound": "User role not found",
   "Application.Service.UserRole.BulkUpload.EmptyFile": "CSV file is empty",
   "Application.Service.UserRole.Create.ResourceAlreadyExists": "This role already exists for this user",
+  "Application.Service.UserRole.ConcurrentChange": "The role assignment changed during another operation. Refresh and try again",
   "Application.Service.UserRole.Deactivate.ResourceNotFound": "User role not found",
   "Application.Service.UserRole.Delete.ResourceNotFound": "User role not found",
   "Application.Service.UserRole.GetById.ResourceNotFound": "User role not found or inactive",

@@ -1143,6 +1143,7 @@
   "Application.Service.UserRole.Activate.ResourceNotFound": "Rol de usuario no encontrado",
   "Application.Service.UserRole.BulkUpload.EmptyFile": "El archivo CSV está vacío",
   "Application.Service.UserRole.Create.ResourceAlreadyExists": "Este rol ya existe para este usuario",
+  "Application.Service.UserRole.ConcurrentChange": "La asignación de rol cambió durante otra operación. Actualice los datos e inténtelo de nuevo",
   "Application.Service.UserRole.Deactivate.ResourceNotFound": "Rol de usuario no encontrado",
   "Application.Service.UserRole.Delete.ResourceNotFound": "Rol de usuario no encontrado",
   "Application.Service.UserRole.GetById.ResourceNotFound": "Rol de usuario no encontrado o inactivo",

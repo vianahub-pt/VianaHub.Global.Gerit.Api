@@ -31,12 +31,13 @@ public class UserRolesEntity
         RoleId = roleId;
     }
 
-    public void ReplaceRole(int roleId)
+    public void ReplaceRole(RoleEntity role)
     {
-        if (roleId <= 0)
-            throw new ArgumentOutOfRangeException(nameof(roleId));
+        ArgumentNullException.ThrowIfNull(role);
+        if (role.Id <= 0 || role.TenantId != TenantId)
+            throw new ArgumentOutOfRangeException(nameof(role));
 
-        RoleId = roleId;
-        Role = null;
+        RoleId = role.Id;
+        Role = role;
     }
 }

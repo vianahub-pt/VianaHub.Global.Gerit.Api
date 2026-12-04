@@ -113,6 +113,11 @@ public class UserRoleAppService : IUserRoleAppService
             NotifyConflict();
             return null;
         }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+            return null;
+        }
     }
 
     public async Task<UserRoleResponse?> UpdateAsync(int userId, UpdateUserRoleRequest request, CancellationToken ct)
@@ -123,14 +128,15 @@ public class UserRoleAppService : IUserRoleAppService
 
         try
         {
-            var result = await _domain.ReplaceRoleAsync(tenantId, userId, request.RoleId, ct);
-            switch (result)
+            var operation = await _domain.ReplaceRoleAsync(tenantId, userId, request.RoleId, ct);
+            switch (operation.Result)
             {
                 case UserRoleUpdateResult.InvalidInput:
                     return null;
                 case UserRoleUpdateResult.Updated:
-                    var updated = await _repository.GetByIdAsync(tenantId, userId, request.RoleId, ct);
-                    return updated is null ? null : UserRoleMapper.ToResponse(updated);
+                    return operation.Association is null
+                        ? throw new InvalidOperationException("A successful user role update must return its committed association snapshot.")
+                        : UserRoleMapper.ToResponse(operation.Association);
                 case UserRoleUpdateResult.AssociationNotFound:
                     _notify.Add(_localization.GetMessage("Application.Service.UserRole.Update.ResourceNotFound"), 410);
                     return null;
@@ -152,10 +158,18 @@ public class UserRoleAppService : IUserRoleAppService
             NotifyConflict();
             return null;
         }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+            return null;
+        }
     }
 
     private void NotifyConflict() =>
         _notify.Add(_localization.GetMessage("Application.Service.UserRole.Create.ResourceAlreadyExists"), 409);
+
+    private void NotifyConcurrentChange() =>
+        _notify.Add(_localization.GetMessage("Application.Service.UserRole.ConcurrentChange"), 409);
 
     private void NotifyUnavailableParents() =>
         _notify.Add(_localization.GetMessage("Application.Service.UserRole.GetById.ResourceNotFound"), 404);
@@ -188,8 +202,15 @@ public class UserRoleAppService : IUserRoleAppService
     public async Task DeleteAsync(int userId, int roleId, CancellationToken ct)
     {
         var tenantId = _currentUser.GetTenantId();
-        if (!await _domain.DeleteAsync(tenantId, userId, roleId, ct))
-            _notify.Add(_localization.GetMessage("Application.Service.UserRole.Delete.ResourceNotFound"), 410);
+        try
+        {
+            if (!await _domain.DeleteAsync(tenantId, userId, roleId, ct))
+                _notify.Add(_localization.GetMessage("Application.Service.UserRole.Delete.ResourceNotFound"), 410);
+        }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+        }
     }
 
 
@@ -280,6 +301,11 @@ public class UserRoleAppService : IUserRoleAppService
         catch (UserRoleConflictException)
         {
             NotifyConflict();
+            return false;
+        }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
             return false;
         }
     }

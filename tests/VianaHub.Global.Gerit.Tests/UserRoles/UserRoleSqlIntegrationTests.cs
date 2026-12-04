@@ -1,10 +1,29 @@
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using VianaHub.Global.Gerit.Domain.Entities.Identity;
+using VianaHub.Global.Gerit.Infra.Data.Context;
+using VianaHub.Global.Gerit.Infra.Data.Repository.Identity;
 using VianaHub.Global.Gerit.Tests.Infrastructure;
 
 namespace VianaHub.Global.Gerit.Tests.UserRoles;
 
 public sealed class UserRoleSqlIntegrationTests
 {
+    private sealed class RejectAssociationUpdateInterceptor : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context?.ChangeTracker.Entries<UserRolesEntity>()
+                .Any(entry => entry.State == EntityState.Modified) == true)
+                throw new InvalidOperationException("Injected test failure before commit.");
+
+            return ValueTask.FromResult(result);
+        }
+    }
+
     [SqlServerIntegrationFact]
     public async Task SchemaEnforcesNaturalKeyCompositeParentsAndRls()
     {
@@ -68,6 +87,56 @@ public sealed class UserRoleSqlIntegrationTests
         }
         finally
         {
+            await tenants.DeleteAsync(tenantId);
+        }
+    }
+
+    [SqlServerIntegrationFact]
+    public async Task FailedRoleReplacementLeavesPersistedAssociationUnchanged()
+    {
+        var tenants = new SqlTestTenantFixture();
+        var (tenantId, _) = await tenants.CreateAsync();
+        await using var connection = new SqlConnection(Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING"));
+        try
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.Parameters.AddWithValue("@tenant", tenantId);
+            command.Parameters.AddWithValue("@email", $"rollback-role-{Guid.NewGuid():N}@example.invalid");
+            command.CommandText = "EXEC sys.sp_set_session_context @key=N'TenantId', @value=@tenant; INSERT dbo.Users (TenantId,Name,Email,NormalizedEmail,PasswordHash,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_ROLE_ROLLBACK',@email,UPPER(@email),N'fixture-only',1)";
+            var userId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            command.CommandText = "INSERT dbo.Roles (TenantId,Name,Description,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_ROLE_ROLLBACK_OLD',N'Test only',1)";
+            var oldRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            command.CommandText = "INSERT dbo.Roles (TenantId,Name,Description,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_ROLE_ROLLBACK_NEW',N'Test only',1)";
+            var newRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            command.Parameters.AddWithValue("@user", userId);
+            command.Parameters.AddWithValue("@role", oldRoleId);
+            command.CommandText = "INSERT dbo.UserRoles (TenantId,UserId,RoleId) OUTPUT INSERTED.Id VALUES (@tenant,@user,@role)";
+            var associationId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+
+            var options = new DbContextOptionsBuilder<GeritDbContext>()
+                .UseSqlServer(connection)
+                .AddInterceptors(new RejectAssociationUpdateInterceptor())
+                .Options;
+            await using (var context = new GeritDbContext(options))
+            {
+                var repository = new UserRoleDataRepository(context);
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    repository.ReplaceRoleAsync(tenantId, userId, newRoleId, CancellationToken.None));
+            }
+
+            command.CommandText = "SELECT Id,RoleId FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@user";
+            await using var persisted = await command.ExecuteReaderAsync();
+            Assert.True(await persisted.ReadAsync());
+            Assert.Equal(associationId, persisted.GetInt32(0));
+            Assert.Equal(oldRoleId, persisted.GetInt32(1));
+            Assert.False(await persisted.ReadAsync());
+        }
+        finally
+        {
+            if (connection.State == System.Data.ConnectionState.Open)
+                await VianaHub.Global.Gerit.Infra.Data.Security.SqlRlsSessionContext.ResetAsync(
+                    connection, CancellationToken.None);
             await tenants.DeleteAsync(tenantId);
         }
     }
