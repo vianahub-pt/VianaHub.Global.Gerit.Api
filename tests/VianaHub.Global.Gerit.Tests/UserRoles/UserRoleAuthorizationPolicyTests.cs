@@ -45,6 +45,12 @@ public sealed class UserRoleAuthorizationPolicyTests
     }
 
     [Fact]
+    public void CanManage_DeniesAdminSelfManagement()
+    {
+        Assert.False(UserRoleAuthorizationPolicy.CanManage(10, 10, "Admin", "Admin", "Operator", true));
+    }
+
+    [Fact]
     public void CanManage_AllowsAdminToManageAnotherAdmin()
     {
         Assert.True(UserRoleAuthorizationPolicy.CanManage(10, 20, "Admin", "Admin", "Operator", true));
