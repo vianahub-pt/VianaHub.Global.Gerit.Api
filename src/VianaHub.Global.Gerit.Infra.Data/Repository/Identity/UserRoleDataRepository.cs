@@ -173,7 +173,7 @@ public class UserRoleDataRepository : IUserRoleDataRepository
                 return new(UserRoleUpdateResult.MultipleAssociations);
 
             association = associations[0];
-            var target = new UserRoleTargetAuthorization(association.UserId, association.User?.IsActive == true && association.User.IsDeleted == false, association.Role?.Name);
+            var target = new UserRoleTargetAuthorization(association.UserId, association.User?.IsActive == true && !association.User.IsDeleted, association.Role?.Name);
             EnsureAssignmentAllowed(actor, userId, target.RoleName, role.Name);
             await EnsureLastAdministratorIsPreserved(tenantId, target, role.Name, ct);
             if (association.RoleId == roleId)
