@@ -48,7 +48,7 @@ public sealed class UserRoleBulkIntegrationTests
                 var repository = new UserRoleDataRepository(context);
                 await Assert.ThrowsAsync<VianaHub.Global.Gerit.Domain.Exceptions.UserRoleConflictException>(() =>
                     repository.CreateManyAsync(
-                        ids.Select(id => new UserRolesEntity(tenantId, userId, id)).ToArray(), CancellationToken.None));
+                        ids.Select(id => new UserRolesEntity(tenantId, userId, id)).ToArray(), userId, "BulkUpload", CancellationToken.None));
                 var persisted = await repository.GetByUserAsync(tenantId, userId, CancellationToken.None);
                 Assert.Empty(persisted);
             }

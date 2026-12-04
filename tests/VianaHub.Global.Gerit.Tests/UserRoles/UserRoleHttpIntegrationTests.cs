@@ -26,6 +26,7 @@ public sealed class UserRoleHttpIntegrationTests
         try
         {
             await db.OpenAsync();
+            var authorization = await UserRoleSqlTestAuthorization.SeedAdminAsync(db, tenantId);
             await using var command = db.CreateCommand();
             command.Parameters.AddWithValue("@tenant", tenantId);
             command.Parameters.AddWithValue("@email", $"user-role-{Guid.NewGuid():N}@example.invalid");
@@ -35,11 +36,7 @@ public sealed class UserRoleHttpIntegrationTests
                 OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_USER_ROLE', @email, UPPER(@email), N'fixture-only', 1);
                 """;
             var userId = Assert.IsType<int>(await command.ExecuteScalarAsync());
-            command.CommandText = """
-                INSERT dbo.Roles (TenantId, Name, Description, CreatedBy)
-                OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_ROLE_USER_ROLE', N'Test only', 1);
-                """;
-            var roleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            var roleId = authorization.RoleIds["Operator"];
             var gate = new AssociationInsertGate(tenantId);
             using var factory = new GeritSqlWebApplicationFactory();
             using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
@@ -53,6 +50,8 @@ public sealed class UserRoleHttpIntegrationTests
             }));
             using var client = app.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
             client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
             const string root = "/v1/user-roles";
@@ -62,8 +61,7 @@ public sealed class UserRoleHttpIntegrationTests
             using var missingRole = await client.PostAsJsonAsync(root + "/", new { userId, roleId = int.MaxValue });
             Assert.Equal(HttpStatusCode.NotFound, missingRole.StatusCode);
             var createRequest = new { userId, roleId, tenantId = int.MaxValue };
-            command.CommandText = "INSERT dbo.Roles (TenantId, Name, Description, CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_ROLE_USER_ROLE_CONCURRENT', N'Test only', 1)";
-            var concurrentRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            var concurrentRoleId = authorization.RoleIds["Manager"];
             var results = await Task.WhenAll(
                 client.PostAsJsonAsync(root + "/", createRequest),
                 client.PostAsJsonAsync(root + "/", new { userId, roleId = concurrentRoleId }));
@@ -84,7 +82,7 @@ public sealed class UserRoleHttpIntegrationTests
             Assert.Equal(userId, association.UserId);
             Assert.Contains(association.RoleId, new[] { roleId, concurrentRoleId });
             Assert.Equal("TEST_USER_ROLE", association.UserName);
-            Assert.Contains(association.RoleName, new[] { "TEST_ROLE_USER_ROLE", "TEST_ROLE_USER_ROLE_CONCURRENT" });
+            Assert.Contains(association.RoleName, new[] { "Operator", "Manager" });
             roleId = association.RoleId;
             path = $"{root}/users/{userId}/roles/{roleId}";
             foreach (var (locale, expected) in new[]
@@ -121,8 +119,10 @@ public sealed class UserRoleHttpIntegrationTests
                     await AssertLocalizedErrorAsync(invalidCsv, HttpStatusCode.BadRequest);
                     using var unauthorizedRequest = new HttpRequestMessage(HttpMethod.Get, path);
                     unauthorizedRequest.Headers.Add("X-Test-Role", "User");
+                    client.DefaultRequestHeaders.Remove("X-Test-Role");
                     using var unauthorized = await client.SendAsync(unauthorizedRequest);
                     await AssertLocalizedErrorAsync(unauthorized, HttpStatusCode.Forbidden);
+                    client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
                 }
                 finally
                 {
@@ -134,10 +134,9 @@ public sealed class UserRoleHttpIntegrationTests
             foreach (var listPath in new[] { root + "/", $"{root}/user/{userId}", $"{root}/role/{roleId}" })
             {
                 var list = await client.GetFromJsonAsync<UserRoleResponse[]>(listPath);
-                Assert.Equal(association.Id, Assert.Single(list!).Id);
+                Assert.Contains(list!, item => item.Id == association.Id);
             }
-            command.CommandText = "INSERT dbo.Roles (TenantId, Name, Description, CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_ROLE_USER_ROLE_REPLACEMENT', N'Test only', 1)";
-            var replacementRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            var replacementRoleId = authorization.RoleIds["BackOffice"];
             using (var invalidUserId = await client.PutAsJsonAsync($"{root}/user/0", new { roleId }))
                 Assert.Equal(HttpStatusCode.BadRequest, invalidUserId.StatusCode);
             using (var invalidRoleId = await client.PutAsJsonAsync($"{root}/user/{userId}", new { roleId = 0 }))
@@ -176,11 +175,17 @@ public sealed class UserRoleHttpIntegrationTests
             var (otherTenant, _) = await tenants.CreateAsync();
             try
             {
+                var otherAuthorization = await UserRoleSqlTestAuthorization.SeedAdminAsync(db, otherTenant);
                 using var otherClient = app.CreateClient();
                 otherClient.DefaultRequestHeaders.Add("X-Test-Tenant", otherTenant.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                otherClient.DefaultRequestHeaders.Add("X-Test-User", otherAuthorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                otherClient.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
                 otherClient.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
                 otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
-                foreach (var listPath in new[] { root + "/", $"{root}/user/{userId}", $"{root}/role/{roleId}" })
+                var otherAll = await otherClient.GetFromJsonAsync<UserRoleResponse[]>(root + "/");
+                Assert.Contains(otherAll!, item => item.UserId == otherAuthorization.ActorUserId);
+                Assert.DoesNotContain(otherAll!, item => item.UserId == userId);
+                foreach (var listPath in new[] { $"{root}/user/{userId}", $"{root}/role/{roleId}" })
                     Assert.Empty((await otherClient.GetFromJsonAsync<UserRoleResponse[]>(listPath))!);
                 using var hidden = await otherClient.GetAsync(path);
                 Assert.Equal(HttpStatusCode.Gone, hidden.StatusCode);
@@ -198,10 +203,12 @@ public sealed class UserRoleHttpIntegrationTests
             {
                 await tenants.DeleteAsync(otherTenant);
             }
+            client.DefaultRequestHeaders.Remove("X-Test-Role");
             client.DefaultRequestHeaders.Add("X-Test-Role", "User");
             using var denied = await client.GetAsync($"{root}/role/{roleId}");
             Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
             client.DefaultRequestHeaders.Remove("X-Test-Role");
+            client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             foreach (var (method, route, permission) in new[]
             {
                 (HttpMethod.Get, root + "/", "GetAll"),
@@ -243,7 +250,8 @@ public sealed class UserRoleHttpIntegrationTests
             Assert.Equal(HttpStatusCode.Gone, repeatedDelete.StatusCode);
             using var gone = await client.GetAsync(path);
             Assert.Equal(HttpStatusCode.Gone, gone.StatusCode);
-            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant";
+            command.Parameters.AddWithValue("@targetUser", userId);
+            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@targetUser";
             Assert.Equal(0, Assert.IsType<int>(await command.ExecuteScalarAsync()));
 
             var validRow = $"{userId};{roleId}\n";
@@ -272,19 +280,46 @@ public sealed class UserRoleHttpIntegrationTests
             Assert.Equal(HttpStatusCode.Conflict, existingBulk.StatusCode);
             Assert.Equal(1, Assert.IsType<int>(await command.ExecuteScalarAsync()));
 
-            command.CommandText = """
-                INSERT dbo.Roles (TenantId, Name, Description, CreatedBy)
-                OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_ROLE_USER_ROLE_ROLLBACK', N'Test only', 1);
-                """;
-            var secondRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            var secondRoleId = authorization.RoleIds["BackOffice"];
             await using var context = new GeritDbContext(
                 new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(db).Options);
             var repository = new UserRoleDataRepository(context);
             await Assert.ThrowsAsync<UserRoleConflictException>(() => repository.CreateManyAsync(
-                [new(tenantId, userId, secondRoleId), new(tenantId, userId, roleId)], CancellationToken.None));
+                [new(tenantId, userId, secondRoleId), new(tenantId, userId, roleId)], authorization.ActorUserId, "BulkUpload", CancellationToken.None));
             Assert.Empty(context.ChangeTracker.Entries<UserRolesEntity>());
-            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant";
+            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@targetUser";
             Assert.Equal(1, Assert.IsType<int>(await command.ExecuteScalarAsync()));
+
+            command.Parameters.AddWithValue("@secondAdminEmail", $"second-admin-{Guid.NewGuid():N}@example.invalid");
+            command.CommandText = "INSERT dbo.Users (TenantId,Name,Email,NormalizedEmail,PasswordHash,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_SECOND_ADMIN',@secondAdminEmail,UPPER(@secondAdminEmail),N'fixture-only',1)";
+            var secondAdminId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            command.Parameters.AddWithValue("@secondAdminId", secondAdminId);
+            command.Parameters.AddWithValue("@secondAdminRole", authorization.RoleIds["Admin"]);
+            command.CommandText = "INSERT dbo.UserRoles (TenantId,UserId,RoleId) VALUES (@tenant,@secondAdminId,@secondAdminRole)";
+            await command.ExecuteNonQueryAsync();
+
+            using var firstAdminClient = app.CreateClient();
+            using var secondAdminClient = app.CreateClient();
+            foreach (var adminClient in new[] { firstAdminClient, secondAdminClient })
+            {
+                adminClient.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                adminClient.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
+                adminClient.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
+                adminClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Update");
+            }
+            firstAdminClient.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            secondAdminClient.DefaultRequestHeaders.Add("X-Test-User", secondAdminId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+            var adminDemotions = await Task.WhenAll(
+                firstAdminClient.PutAsJsonAsync($"/v1/user-roles/user/{secondAdminId}", new { roleId = authorization.RoleIds["Operator"] }),
+                secondAdminClient.PutAsJsonAsync($"/v1/user-roles/user/{authorization.ActorUserId}", new { roleId = authorization.RoleIds["Operator"] }));
+            Assert.Single(adminDemotions, response => response.StatusCode == HttpStatusCode.OK);
+            Assert.Single(adminDemotions, response => response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Conflict);
+            foreach (var response in adminDemotions)
+                response.Dispose();
+
+            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles association JOIN dbo.Users [user] ON [user].Id=association.UserId AND [user].TenantId=association.TenantId JOIN dbo.Roles role ON role.Id=association.RoleId AND role.TenantId=association.TenantId WHERE association.TenantId=@tenant AND [user].IsActive=1 AND [user].IsDeleted=0 AND role.Name=N'Admin' AND role.IsActive=1 AND role.IsDeleted=0";
+            Assert.True(Assert.IsType<int>(await command.ExecuteScalarAsync()) >= 1);
         }
         finally
         {
@@ -297,6 +332,71 @@ public sealed class UserRoleHttpIntegrationTests
                     DELETE FROM dbo.UserRoles WHERE TenantId=@tenant;
                     DELETE FROM dbo.Users WHERE TenantId=@tenant;
                     """;
+                await cleanup.ExecuteNonQueryAsync();
+            }
+            await tenants.DeleteAsync(tenantId);
+        }
+    }
+
+    [SqlServerIntegrationFact]
+    public async Task Mutations_RequireCurrentPersistedGrantsDespiteStaleClaims()
+    {
+        var tenants = new SqlTestTenantFixture();
+        var (tenantId, _) = await tenants.CreateAsync();
+        await using var db = new SqlConnection(Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING"));
+        try
+        {
+            await db.OpenAsync();
+            var authorization = await UserRoleSqlTestAuthorization.SeedAdminAsync(db, tenantId);
+            await using var command = db.CreateCommand();
+            command.Parameters.AddWithValue("@tenant", tenantId);
+            command.Parameters.AddWithValue("@email1", $"stale-grant-assigned-{Guid.NewGuid():N}@example.invalid");
+            command.CommandText = "EXEC sys.sp_set_session_context @key=N'TenantId', @value=@tenant; INSERT dbo.Users (TenantId,Name,Email,NormalizedEmail,PasswordHash,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_STALE_GRANT_ASSIGNED',@email1,UPPER(@email1),N'fixture-only',1)";
+            var assignedUserId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            command.Parameters.AddWithValue("@email2", $"stale-grant-unassigned-{Guid.NewGuid():N}@example.invalid");
+            command.CommandText = "INSERT dbo.Users (TenantId,Name,Email,NormalizedEmail,PasswordHash,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_STALE_GRANT_UNASSIGNED',@email2,UPPER(@email2),N'fixture-only',1)";
+            var unassignedUserId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            command.Parameters.AddWithValue("@operatorRole", authorization.RoleIds["Operator"]);
+            command.CommandText = "INSERT dbo.UserRoles (TenantId,UserId,RoleId) VALUES (@tenant,@assignedUser,@operatorRole)";
+            command.Parameters.AddWithValue("@assignedUser", assignedUserId);
+            await command.ExecuteNonQueryAsync();
+            command.Parameters.AddWithValue("@adminRole", authorization.RoleIds["Admin"]);
+            command.CommandText = "DELETE dbo.RolePermissions WHERE TenantId=@tenant AND RoleId=@adminRole";
+            await command.ExecuteNonQueryAsync();
+
+            using var factory = new GeritSqlWebApplicationFactory();
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
+            client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Update,Delete,BulkUpload,GetAll,GetBy");
+
+            using var create = await client.PostAsJsonAsync("/v1/user-roles/", new { userId = unassignedUserId, roleId = authorization.RoleIds["Operator"] });
+            using var update = await client.PutAsJsonAsync($"/v1/user-roles/user/{assignedUserId}", new { roleId = authorization.RoleIds["Manager"] });
+            using var delete = await client.DeleteAsync($"/v1/user-roles/users/{assignedUserId}/roles/{authorization.RoleIds["Operator"]}");
+            using var bulk = await UploadAsync(client, $"UserId;RoleId\n{unassignedUserId};{authorization.RoleIds["Operator"]}\n");
+
+            Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, update.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, bulk.StatusCode);
+
+            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@assignedUser";
+            Assert.Equal(1, Assert.IsType<int>(await command.ExecuteScalarAsync()));
+            command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@unassignedUser";
+            command.Parameters.AddWithValue("@unassignedUser", unassignedUserId);
+            Assert.Equal(0, Assert.IsType<int>(await command.ExecuteScalarAsync()));
+            command.CommandText = "SELECT RoleId FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@assignedUser";
+            Assert.Equal(authorization.RoleIds["Operator"], Assert.IsType<int>(await command.ExecuteScalarAsync()));
+        }
+        finally
+        {
+            if (db.State == System.Data.ConnectionState.Open)
+            {
+                await using var cleanup = db.CreateCommand();
+                cleanup.Parameters.AddWithValue("@tenant", tenantId);
+                cleanup.CommandText = "EXEC sys.sp_set_session_context @key=N'TenantId', @value=@tenant; DELETE dbo.UserRoles WHERE TenantId=@tenant; DELETE dbo.Users WHERE TenantId=@tenant;";
                 await cleanup.ExecuteNonQueryAsync();
             }
             await tenants.DeleteAsync(tenantId);
@@ -440,6 +540,7 @@ public sealed class UserRoleHttpIntegrationTests
         try
         {
             await db.OpenAsync();
+            var authorization = await UserRoleSqlTestAuthorization.SeedAdminAsync(db, tenantId);
             await using var command = db.CreateCommand();
             command.Parameters.AddWithValue("@tenant", tenantId);
             command.Parameters.AddWithValue("@email1", $"put-race-a-{Guid.NewGuid():N}@example.invalid");
@@ -448,14 +549,12 @@ public sealed class UserRoleHttpIntegrationTests
             var firstUserId = Assert.IsType<int>(await command.ExecuteScalarAsync());
             command.CommandText = "INSERT dbo.Users (TenantId,Name,Email,NormalizedEmail,PasswordHash,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_PUT_RACE_B',@email2,UPPER(@email2),N'fixture-only',1);";
             var secondUserId = Assert.IsType<int>(await command.ExecuteScalarAsync());
-            var roleIds = new List<int>();
-            foreach (var roleName in new[] { "TEST_PUT_RACE_A", "TEST_PUT_RACE_B", "TEST_PUT_RACE_C" })
+            var roleIds = new[]
             {
-                command.Parameters.AddWithValue("@roleName", roleName);
-                command.CommandText = "INSERT dbo.Roles (TenantId,Name,Description,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,@roleName,N'Test only',1);";
-                roleIds.Add(Assert.IsType<int>(await command.ExecuteScalarAsync()));
-                command.Parameters.RemoveAt("@roleName");
-            }
+                authorization.RoleIds["Manager"],
+                authorization.RoleIds["BackOffice"],
+                authorization.RoleIds["Operator"]
+            };
             command.Parameters.AddWithValue("@firstUser", firstUserId);
             command.Parameters.AddWithValue("@secondUser", secondUserId);
             command.Parameters.AddWithValue("@roleA", roleIds[0]);
@@ -476,6 +575,8 @@ public sealed class UserRoleHttpIntegrationTests
             }));
             using var client = app.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
             client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
 

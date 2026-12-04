@@ -15,6 +15,9 @@ public interface ICurrentUserService
     /// <returns>ID do usuário ou 0 se não encontrado</returns>
     int GetUserId();
 
+    /// <summary>Obtém o identificador exclusivamente das claims de uma identidade autenticada.</summary>
+    int GetAuthenticatedUserId();
+
     /// <summary>
     /// Obtém o ID do Tenant do usuário logado.
     /// Busca primeiro no token JWT (claims: 'tenant_id', 'tenantId'), depois no header 'x-tenant-id'.

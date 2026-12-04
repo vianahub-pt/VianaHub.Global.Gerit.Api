@@ -89,16 +89,10 @@ public class UserRoleAppService : IUserRoleAppService
         if (!await ValidateParentsAsync(tenantId, request.UserId, request.RoleId, ct))
             return null;
 
-        if (await _repository.ExistsForUserAsync(tenantId, request.UserId, ct))
-        {
-            NotifyConflict();
-            return null;
-        }
-
         var entity = new UserRolesEntity(tenantId, request.UserId, request.RoleId);
         try
         {
-            if (!await _domain.CreateAsync(entity, ct))
+            if (!await _domain.CreateAsync(entity, _currentUser.GetAuthenticatedUserId(), ct))
             {
                 if (!_notify.HasNotify())
                     NotifyUnavailableParents();
@@ -118,6 +112,11 @@ public class UserRoleAppService : IUserRoleAppService
             NotifyConcurrentChange();
             return null;
         }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
+            return null;
+        }
     }
 
     public async Task<UserRoleResponse?> UpdateAsync(int userId, UpdateUserRoleRequest request, CancellationToken ct)
@@ -128,7 +127,7 @@ public class UserRoleAppService : IUserRoleAppService
 
         try
         {
-            var operation = await _domain.ReplaceRoleAsync(tenantId, userId, request.RoleId, ct);
+            var operation = await _domain.ReplaceRoleAsync(tenantId, _currentUser.GetAuthenticatedUserId(), userId, request.RoleId, ct);
             switch (operation.Result)
             {
                 case UserRoleUpdateResult.InvalidInput:
@@ -163,6 +162,11 @@ public class UserRoleAppService : IUserRoleAppService
             NotifyConcurrentChange();
             return null;
         }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
+            return null;
+        }
     }
 
     private void NotifyConflict() =>
@@ -170,6 +174,9 @@ public class UserRoleAppService : IUserRoleAppService
 
     private void NotifyConcurrentChange() =>
         _notify.Add(_localization.GetMessage("Application.Service.UserRole.ConcurrentChange"), 409);
+
+    private void NotifyAuthorizationDenied() =>
+        _notify.Add(_localization.GetMessage("Api.Authorization.Forbidden.Permission.Detail"), 403);
 
     private void NotifyUnavailableParents() =>
         _notify.Add(_localization.GetMessage("Application.Service.UserRole.GetById.ResourceNotFound"), 404);
@@ -204,12 +211,16 @@ public class UserRoleAppService : IUserRoleAppService
         var tenantId = _currentUser.GetTenantId();
         try
         {
-            if (!await _domain.DeleteAsync(tenantId, userId, roleId, ct))
+            if (!await _domain.DeleteAsync(tenantId, _currentUser.GetAuthenticatedUserId(), userId, roleId, ct))
                 _notify.Add(_localization.GetMessage("Application.Service.UserRole.Delete.ResourceNotFound"), 410);
         }
         catch (UserRoleConcurrencyException)
         {
             NotifyConcurrentChange();
+        }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
         }
     }
 
@@ -283,16 +294,11 @@ public class UserRoleAppService : IUserRoleAppService
         {
             if (!await ValidateParentsAsync(tenantId, entity.UserId, entity.RoleId, ct))
                 return false;
-            if (await _repository.ExistsForUserAsync(tenantId, entity.UserId, ct))
-            {
-                NotifyConflict();
-                return false;
-            }
         }
 
         try
         {
-            if (await _repository.CreateManyAsync(entities, ct))
+            if (await _domain.CreateManyAsync(entities, _currentUser.GetAuthenticatedUserId(), ct))
                 return true;
 
             NotifyUnavailableParents();
@@ -306,6 +312,11 @@ public class UserRoleAppService : IUserRoleAppService
         catch (UserRoleConcurrencyException)
         {
             NotifyConcurrentChange();
+            return false;
+        }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
             return false;
         }
     }

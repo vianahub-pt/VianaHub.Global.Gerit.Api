@@ -100,15 +100,14 @@ public sealed class UserRoleSqlIntegrationTests
         try
         {
             await connection.OpenAsync();
+            var authorization = await UserRoleSqlTestAuthorization.SeedAdminAsync(connection, tenantId);
             await using var command = connection.CreateCommand();
             command.Parameters.AddWithValue("@tenant", tenantId);
             command.Parameters.AddWithValue("@email", $"rollback-role-{Guid.NewGuid():N}@example.invalid");
             command.CommandText = "EXEC sys.sp_set_session_context @key=N'TenantId', @value=@tenant; INSERT dbo.Users (TenantId,Name,Email,NormalizedEmail,PasswordHash,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_ROLE_ROLLBACK',@email,UPPER(@email),N'fixture-only',1)";
             var userId = Assert.IsType<int>(await command.ExecuteScalarAsync());
-            command.CommandText = "INSERT dbo.Roles (TenantId,Name,Description,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_ROLE_ROLLBACK_OLD',N'Test only',1)";
-            var oldRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
-            command.CommandText = "INSERT dbo.Roles (TenantId,Name,Description,CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant,N'TEST_ROLE_ROLLBACK_NEW',N'Test only',1)";
-            var newRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            var oldRoleId = authorization.RoleIds["Manager"];
+            var newRoleId = authorization.RoleIds["Operator"];
             command.Parameters.AddWithValue("@user", userId);
             command.Parameters.AddWithValue("@role", oldRoleId);
             command.CommandText = "INSERT dbo.UserRoles (TenantId,UserId,RoleId) OUTPUT INSERTED.Id VALUES (@tenant,@user,@role)";
@@ -122,7 +121,7 @@ public sealed class UserRoleSqlIntegrationTests
             {
                 var repository = new UserRoleDataRepository(context);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    repository.ReplaceRoleAsync(tenantId, userId, newRoleId, CancellationToken.None));
+                    repository.ReplaceRoleAsync(tenantId, authorization.ActorUserId, userId, newRoleId, CancellationToken.None));
             }
 
             command.CommandText = "SELECT Id,RoleId FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@user";
