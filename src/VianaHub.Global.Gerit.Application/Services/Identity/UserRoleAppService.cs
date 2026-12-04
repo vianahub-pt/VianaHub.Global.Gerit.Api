@@ -89,16 +89,10 @@ public class UserRoleAppService : IUserRoleAppService
         if (!await ValidateParentsAsync(tenantId, request.UserId, request.RoleId, ct))
             return null;
 
-        if (await _repository.ExistsAsync(tenantId, request.UserId, request.RoleId, ct))
-        {
-            NotifyConflict();
-            return null;
-        }
-
         var entity = new UserRolesEntity(tenantId, request.UserId, request.RoleId);
         try
         {
-            if (!await _domain.CreateAsync(entity, ct))
+            if (!await _domain.CreateAsync(entity, _currentUser.GetAuthenticatedUserId(), ct))
             {
                 if (!_notify.HasNotify())
                     NotifyUnavailableParents();
@@ -113,10 +107,76 @@ public class UserRoleAppService : IUserRoleAppService
             NotifyConflict();
             return null;
         }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+            return null;
+        }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
+            return null;
+        }
+    }
+
+    public async Task<UserRoleResponse?> UpdateAsync(int userId, UpdateUserRoleRequest request, CancellationToken ct)
+    {
+        var tenantId = _currentUser.GetTenantId();
+        if (!await ValidateParentsAsync(tenantId, userId, request.RoleId, ct))
+            return null;
+
+        try
+        {
+            var operation = await _domain.ReplaceRoleAsync(tenantId, _currentUser.GetAuthenticatedUserId(), userId, request.RoleId, ct);
+            switch (operation.Result)
+            {
+                case UserRoleUpdateResult.InvalidInput:
+                    return null;
+                case UserRoleUpdateResult.Updated:
+                    return operation.Association is null
+                        ? throw new InvalidOperationException("A successful user role update must return its committed association snapshot.")
+                        : UserRoleMapper.ToResponse(operation.Association);
+                case UserRoleUpdateResult.AssociationNotFound:
+                    _notify.Add(_localization.GetMessage("Application.Service.UserRole.Update.ResourceNotFound"), 410);
+                    return null;
+                case UserRoleUpdateResult.MultipleAssociations:
+                    NotifyConflict();
+                    return null;
+                case UserRoleUpdateResult.UserNotFound:
+                    _notify.Add(_localization.GetMessage("Application.Service.User.GetById.ResourceNotFound"), 404);
+                    return null;
+                case UserRoleUpdateResult.RoleNotFound:
+                    _notify.Add(_localization.GetMessage("Application.Service.UserRole.Create.RoleNotFound"), 404);
+                    return null;
+                default:
+                    throw new InvalidOperationException("Unknown user role update result.");
+            }
+        }
+        catch (UserRoleConflictException)
+        {
+            NotifyConflict();
+            return null;
+        }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+            return null;
+        }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
+            return null;
+        }
     }
 
     private void NotifyConflict() =>
         _notify.Add(_localization.GetMessage("Application.Service.UserRole.Create.ResourceAlreadyExists"), 409);
+
+    private void NotifyConcurrentChange() =>
+        _notify.Add(_localization.GetMessage("Application.Service.UserRole.ConcurrentChange"), 409);
+
+    private void NotifyAuthorizationDenied() =>
+        _notify.Add(_localization.GetMessage("Api.Authorization.Forbidden.Permission.Detail"), 403);
 
     private void NotifyUnavailableParents() =>
         _notify.Add(_localization.GetMessage("Application.Service.UserRole.GetById.ResourceNotFound"), 404);
@@ -149,8 +209,19 @@ public class UserRoleAppService : IUserRoleAppService
     public async Task DeleteAsync(int userId, int roleId, CancellationToken ct)
     {
         var tenantId = _currentUser.GetTenantId();
-        if (!await _domain.DeleteAsync(tenantId, userId, roleId, ct))
-            _notify.Add(_localization.GetMessage("Application.Service.UserRole.Delete.ResourceNotFound"), 410);
+        try
+        {
+            if (!await _domain.DeleteAsync(tenantId, _currentUser.GetAuthenticatedUserId(), userId, roleId, ct))
+                _notify.Add(_localization.GetMessage("Application.Service.UserRole.Delete.ResourceNotFound"), 410);
+        }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+        }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
+        }
     }
 
 
@@ -161,7 +232,7 @@ public class UserRoleAppService : IUserRoleAppService
 
         var tenantId = _currentUser.GetTenantId();
         var entities = new List<UserRolesEntity>();
-        var keys = new HashSet<(int UserId, int RoleId)>();
+        var users = new HashSet<int>();
         try
         {
             using var reader = new StreamReader(file.OpenReadStream(), new System.Text.UTF8Encoding(true, true), false);
@@ -199,7 +270,7 @@ public class UserRoleAppService : IUserRoleAppService
                     return false;
                 }
 
-                if (!keys.Add((userId, roleId)))
+                if (!users.Add(userId))
                 {
                     NotifyConflict();
                     return false;
@@ -223,16 +294,11 @@ public class UserRoleAppService : IUserRoleAppService
         {
             if (!await ValidateParentsAsync(tenantId, entity.UserId, entity.RoleId, ct))
                 return false;
-            if (await _repository.ExistsAsync(tenantId, entity.UserId, entity.RoleId, ct))
-            {
-                NotifyConflict();
-                return false;
-            }
         }
 
         try
         {
-            if (await _repository.CreateManyAsync(entities, ct))
+            if (await _domain.CreateManyAsync(entities, _currentUser.GetAuthenticatedUserId(), ct))
                 return true;
 
             NotifyUnavailableParents();
@@ -241,6 +307,16 @@ public class UserRoleAppService : IUserRoleAppService
         catch (UserRoleConflictException)
         {
             NotifyConflict();
+            return false;
+        }
+        catch (UserRoleConcurrencyException)
+        {
+            NotifyConcurrentChange();
+            return false;
+        }
+        catch (UserRoleAuthorizationException)
+        {
+            NotifyAuthorizationDenied();
             return false;
         }
     }

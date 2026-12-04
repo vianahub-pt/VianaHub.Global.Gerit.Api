@@ -739,7 +739,7 @@ BEGIN TRY
     )
     INSERT INTO dbo.UserRoles (TenantId, UserId, RoleId)
     SELECT @DemoTenantId, tu.UserId, tu.RoleId FROM TargetUsers tu
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.UserRoles ur WHERE ur.TenantId = @DemoTenantId AND ur.UserId = tu.UserId AND ur.RoleId = tu.RoleId);
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.UserRoles ur WHERE ur.TenantId = @DemoTenantId AND ur.UserId = tu.UserId);
 
     /* =========================================================
        21. CLIENTES (15 - MIX INDIVIDUAIS E ORGANIZACOES)

@@ -30,6 +30,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.x
+          dotnet-version: 10.0.x
       - name: Run read-only database audit
         run: dotnet run --project tools/EmployeeDocumentsAudit/EmployeeDocumentsAudit.csproj -- --audit-target "${{ inputs.audit_target }}" >> "$GITHUB_STEP_SUMMARY"
