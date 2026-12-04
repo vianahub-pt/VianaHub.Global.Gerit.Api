@@ -2270,6 +2270,12 @@ Contrato em revisão. As respostas de criação, lista e detalhe passam a inclui
 `modifiedBy` e `modifiedAt` do detalhe é uma alteração de OpenAPI. A tabela de
 associação não guarda esses campos e a exclusão é física.
 
+O PUT `/user/{userId}` recebe apenas `roleId` e substitui a role existente no
+tenant autenticado, mantendo o `Id` da associação. Um utilizador pode não ter
+role, mas a cardinalidade é limitada a uma role por tenant. POST cria a primeira
+associação; BulkUpload rejeita utilizadores repetidos; DELETE remove a
+associação. A substituição requer `UserRoles.Update`.
+
 As consultas por utilizador e por perfil são administrativas e continuam a
 exigir `UserRoles.GetBy`. Não foi encontrado um consumidor Web para auto-consulta.
 A criação mantém a associação a um utilizador inativo quando ainda existe no
@@ -2303,6 +2309,7 @@ DELETE exige userId/roleId; detail traz nomes e Id da associação, sem par de I
 | GET | /user/{userId} | GetUserRolesByUser; GetByUserAsync | 200, 401, 403, 500 |
 | GET | /role/{roleId} | GetUserRolesByRole; GetByRoleAsync | 200, 401, 403, 500 |
 | POST | / | CreateUserRole; CreateAsync | 201, 401, 403, 404, 400, 409, 500 |
+| PUT | /user/{userId} | UpdateUserRole; UpdateAsync | 200, 401, 403, 400, 404, 409, 410, 500 |
 | DELETE | /users/{userId}/roles/{roleId} | DeleteUserRole; DeleteAsync | 401, 403, 410, 200, 404, 500 |
 | POST | /bulk-upload | BulkUploadUserRole; ReadFormAsync, BulkUploadAsync | 401, 403, 200, 400, 404, 409, 500 |
 
@@ -2311,19 +2318,21 @@ DTOs:
 - [UserRoleResponse.cs](../src/VianaHub.Global.Gerit.Application/Dtos/Response/Identity/UserRole/UserRoleResponse.cs): `Id:int; UserId:int; RoleId:int; UserName:string?; RoleName:string?`.
 - [UserRoleDetailResponse.cs](../src/VianaHub.Global.Gerit.Application/Dtos/Response/Identity/UserRole/UserRoleDetailResponse.cs): `Id:int; UserId:int; RoleId:int; UserName:string?; RoleName:string?`.
 - [CreateUserRoleRequest.cs](../src/VianaHub.Global.Gerit.Application/Dtos/Request/Identity/UserRole/CreateUserRoleRequest.cs): `UserId:int; RoleId:int`.
+- [UpdateUserRoleRequest.cs](../src/VianaHub.Global.Gerit.Application/Dtos/Request/Identity/UserRole/UpdateUserRoleRequest.cs): `RoleId:int`; `userId` comes from the route and tenant from authenticated context.
 
 Authorization:
 
 - Roles `Admin,BackOffice,Manager`; resource `UserRoles`; action `GetAll`.
 - Roles `Admin,BackOffice,Manager`; resource `UserRoles`; action `GetBy`.
 - Roles `Admin,BackOffice,Manager`; resource `UserRoles`; action `Create`.
+- Roles `Admin,BackOffice,Manager`; resource `UserRoles`; action `Update`.
 - Roles `Admin,BackOffice,Manager`; resource `UserRoles`; action `Delete`.
 - Roles `Admin,BackOffice`; resource `UserRoles`; action `BulkUpload`.
 
 Schema SQL (sem execução):
 
 - `UserRoles`: FKs para Tenants, Users, Roles.
-  - `CONSTRAINT UQ_UserRoles UNIQUE (TenantId, UserId, RoleId),`
+  - `CONSTRAINT UQ_UserRoles UNIQUE (TenantId, UserId)`; migration `20261204_UserRoles_SingleRoleCardinality.sql` fails closed if existing data has multiple assignments.
 
 </details>
 

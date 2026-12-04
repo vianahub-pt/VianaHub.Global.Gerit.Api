@@ -537,7 +537,7 @@ TenantId		INT					NOT NULL,
 UserId			INT					NOT NULL,
 RoleId			INT					NOT NULL,
 CONSTRAINT PK_UserRoles PRIMARY KEY CLUSTERED (Id),
-CONSTRAINT UQ_UserRoles UNIQUE (TenantId, UserId, RoleId),
+CONSTRAINT UQ_UserRoles UNIQUE (TenantId, UserId),
 CONSTRAINT FK_UserRoles_Tenant FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
 CONSTRAINT FK_UserRoles_User FOREIGN KEY (UserId, TenantId) REFERENCES dbo.Users(Id, TenantId),
 CONSTRAINT FK_UserRoles_Role FOREIGN KEY (RoleId, TenantId) REFERENCES dbo.Roles(Id, TenantId)

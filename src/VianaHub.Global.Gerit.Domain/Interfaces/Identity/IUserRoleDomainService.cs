@@ -9,7 +9,9 @@ public interface IUserRoleDomainService
     Task<IList<UserRolesEntity>> GetByUserAsync(int tenantId, int userId, CancellationToken ct);
     Task<IList<UserRolesEntity>> GetByRoleAsync(int tenantId, int roleId, CancellationToken ct);
     Task<bool> ExistsAsync(int tenantId, int userId, int roleId, CancellationToken ct);
+    Task<bool> ExistsForUserAsync(int tenantId, int userId, CancellationToken ct);
 
     Task<bool> CreateAsync(UserRolesEntity entity, CancellationToken ct);
+    Task<UserRoleUpdateResult> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct);
     Task<bool> DeleteAsync(int tenantId, int userId, int roleId, CancellationToken ct);
 }

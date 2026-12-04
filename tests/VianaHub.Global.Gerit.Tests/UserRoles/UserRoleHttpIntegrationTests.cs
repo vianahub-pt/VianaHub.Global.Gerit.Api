@@ -53,7 +53,7 @@ public sealed class UserRoleHttpIntegrationTests
             using var client = app.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Delete,BulkUpload");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
             const string root = "/v1/user-roles";
             var path = $"{root}/users/{userId}/roles/{roleId}";
             using var missingUser = await client.PostAsJsonAsync(root + "/", new { userId = int.MaxValue, roleId });
@@ -131,19 +131,58 @@ public sealed class UserRoleHttpIntegrationTests
                 var list = await client.GetFromJsonAsync<UserRoleResponse[]>(listPath);
                 Assert.Equal(association.Id, Assert.Single(list!).Id);
             }
+            command.CommandText = "INSERT dbo.Roles (TenantId, Name, Description, CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_ROLE_USER_ROLE_REPLACEMENT', N'Test only', 1)";
+            var replacementRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            using (var invalidUserId = await client.PutAsJsonAsync($"{root}/user/0", new { roleId }))
+                Assert.Equal(HttpStatusCode.BadRequest, invalidUserId.StatusCode);
+            using (var invalidRoleId = await client.PutAsJsonAsync($"{root}/user/{userId}", new { roleId = 0 }))
+                Assert.Equal(HttpStatusCode.BadRequest, invalidRoleId.StatusCode);
+            using (var missingUpdateUser = await client.PutAsJsonAsync($"{root}/user/{int.MaxValue}", new { roleId }))
+                Assert.Equal(HttpStatusCode.NotFound, missingUpdateUser.StatusCode);
+            using (var missingUpdateRole = await client.PutAsJsonAsync($"{root}/user/{userId}", new { roleId = int.MaxValue }))
+                Assert.Equal(HttpStatusCode.NotFound, missingUpdateRole.StatusCode);
+            command.Parameters.AddWithValue("@unassignedEmail", $"unassigned-{Guid.NewGuid():N}@example.invalid");
+            command.CommandText = "INSERT dbo.Users (TenantId, Name, Email, NormalizedEmail, PasswordHash, CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant, N'TEST_USER_UNASSIGNED', @unassignedEmail, UPPER(@unassignedEmail), N'fixture-only', 1)";
+            var unassignedUserId = Assert.IsType<int>(await command.ExecuteScalarAsync());
+            using (var noAssociation = await client.PutAsJsonAsync($"{root}/user/{unassignedUserId}", new { roleId }))
+                Assert.Equal(HttpStatusCode.Gone, noAssociation.StatusCode);
+            command.Parameters.RemoveAt("@unassignedEmail");
+            command.CommandText = "SELECT 1";
+            using (var update = await client.PutAsJsonAsync($"{root}/user/{userId}", new { roleId = replacementRoleId }))
+            {
+                Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+                var updated = await update.Content.ReadFromJsonAsync<UserRoleResponse>();
+                Assert.NotNull(updated);
+                Assert.Equal(association.Id, updated.Id);
+                Assert.Equal(userId, updated.UserId);
+                Assert.Equal(replacementRoleId, updated.RoleId);
+            }
+            var afterUpdate = Assert.Single((await client.GetFromJsonAsync<UserRoleResponse[]>($"{root}/user/{userId}"))!);
+            Assert.Equal(association.Id, afterUpdate.Id);
+            Assert.Equal(replacementRoleId, afterUpdate.RoleId);
+            using (var staleDelete = await client.DeleteAsync(path))
+                Assert.Equal(HttpStatusCode.Gone, staleDelete.StatusCode);
+            var afterStaleDelete = Assert.Single((await client.GetFromJsonAsync<UserRoleResponse[]>($"{root}/user/{userId}"))!);
+            Assert.Equal(replacementRoleId, afterStaleDelete.RoleId);
+            using (var idempotent = await client.PutAsJsonAsync($"{root}/user/{userId}", new { roleId = replacementRoleId }))
+                Assert.Equal(HttpStatusCode.OK, idempotent.StatusCode);
+            using (var restore = await client.PutAsJsonAsync($"{root}/user/{userId}", new { roleId }))
+                Assert.Equal(HttpStatusCode.OK, restore.StatusCode);
             var (otherTenant, _) = await tenants.CreateAsync();
             try
             {
                 using var otherClient = app.CreateClient();
                 otherClient.DefaultRequestHeaders.Add("X-Test-Tenant", otherTenant.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 otherClient.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
-                otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Delete,BulkUpload");
+                otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
                 foreach (var listPath in new[] { root + "/", $"{root}/user/{userId}", $"{root}/role/{roleId}" })
                     Assert.Empty((await otherClient.GetFromJsonAsync<UserRoleResponse[]>(listPath))!);
                 using var hidden = await otherClient.GetAsync(path);
                 Assert.Equal(HttpStatusCode.Gone, hidden.StatusCode);
                 using var crossDelete = await otherClient.DeleteAsync(path);
                 Assert.Equal(HttpStatusCode.Gone, crossDelete.StatusCode);
+                using var crossUpdate = await otherClient.PutAsJsonAsync($"{root}/user/{userId}", new { roleId = replacementRoleId });
+                Assert.Equal(HttpStatusCode.NotFound, crossUpdate.StatusCode);
                 using var crossCreate = await otherClient.PostAsJsonAsync(root + "/", createRequest);
                 Assert.Equal(HttpStatusCode.NotFound, crossCreate.StatusCode);
                 using var crossBulk = await UploadAsync(otherClient, $"UserId;RoleId\n{userId};{roleId}\n");
@@ -165,6 +204,7 @@ public sealed class UserRoleHttpIntegrationTests
                 (HttpMethod.Get, $"{root}/user/{userId}", "GetBy"),
                 (HttpMethod.Get, $"{root}/role/{roleId}", "GetBy"),
                 (HttpMethod.Post, root + "/", "Create"),
+                (HttpMethod.Put, $"{root}/user/{userId}", "Update"),
                 (HttpMethod.Delete, path, "Delete"),
                 (HttpMethod.Post, root + "/bulk-upload", "BulkUpload")
             })
@@ -186,6 +226,8 @@ public sealed class UserRoleHttpIntegrationTests
                         request.Headers.Add("X-Test-Anonymous", "1");
                     if (permission == "Create")
                         request.Content = JsonContent.Create(createRequest);
+                    if (permission == "Update")
+                        request.Content = JsonContent.Create(new { roleId });
                     using var result = await deniedClient.SendAsync(request);
                     Assert.Equal(expected, result.StatusCode);
                 }
@@ -339,7 +381,7 @@ public sealed class UserRoleHttpIntegrationTests
 
         public override Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
         {
-            if (eventData.Exception.InnerException is SqlException { Number: 2601 or 2627 })
+            if (eventData.Exception.InnerException is SqlException { Number: 1205 or 2601 or 2627 })
                 Interlocked.Increment(ref _sqlConflicts);
             return Task.CompletedTask;
         }

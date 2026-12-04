@@ -30,4 +30,13 @@ public class UserRolesEntity
         UserId = userId;
         RoleId = roleId;
     }
+
+    public void ReplaceRole(int roleId)
+    {
+        if (roleId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(roleId));
+
+        RoleId = roleId;
+        Role = null;
+    }
 }

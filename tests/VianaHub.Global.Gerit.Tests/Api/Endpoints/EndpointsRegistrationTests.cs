@@ -13,6 +13,8 @@ using VianaHub.Global.Gerit.Application.Interfaces.Job;
 using VianaHub.Global.Gerit.Api.Endpoints.Job;
 using VianaHub.Global.Gerit.Domain.Interfaces.Base;
 using Xunit;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Http;
 
 namespace VianaHub.Global.Gerit.Tests.Api.Endpoints
 {
@@ -238,8 +240,20 @@ namespace VianaHub.Global.Gerit.Tests.Api.Endpoints
         public void MapUserRoleEndpoints_DoesNotThrow()
         {
             var routeBuilder = CreateRouteBuilder();
-            var ex = Record.Exception(() => UserRoleEndpoint.MapUserRoleEndpoints(routeBuilder));
-            Assert.Null(ex);
+            UserRoleEndpoint.MapUserRoleEndpoints(routeBuilder);
+
+            var endpoint = Assert.Single(routeBuilder.DataSources.SelectMany(source => source.Endpoints)
+                .OfType<RouteEndpoint>()
+                .Where(candidate => candidate.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "UpdateUserRole"));
+
+            Assert.Equal("/v1/user-roles/user/{userId:int}", endpoint.RoutePattern.RawText);
+            Assert.Equal("PUT", Assert.Single(endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods));
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
+                metadata => metadata.StatusCode == StatusCodes.Status200OK);
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
+                metadata => metadata.StatusCode == StatusCodes.Status403Forbidden);
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
+                metadata => metadata.StatusCode == StatusCodes.Status410Gone);
         }
 
         [Fact(DisplayName = "Endpoints - MapJobEndpoints n�o lan�a exce��o")]

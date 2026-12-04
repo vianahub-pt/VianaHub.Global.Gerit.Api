@@ -2270,6 +2270,7 @@
   "Swagger.Endpoint.UserRole.GetByRole.Summary": "Obtener asociaciones por rol",
   "Swagger.Endpoint.UserRole.GetByUser.Summary": "Obtener asociaciones por usuario",
   "Swagger.Endpoint.UserRole.Update.Summary": "Actualizar asociación usuario-rol",
+  "Swagger.Endpoint.UpdateUserRole.Description": "Sustituye el rol actual del usuario en el tenant autenticado. Requiere UserRoles:Update. El cuerpo contiene solo roleId. Devuelve 200 con el identificador de asociación preservado, 410 si no existe asociación y 409 si hay datos heredados en conflicto.",
   "Swagger.Endpoint.Vehicle.Activate.Summary": "Activar vehículo",
   "Swagger.Endpoint.Vehicle.BulkUpload.Summary": "Carga masiva de vehículos",
   "Swagger.Endpoint.Vehicle.Create.Summary": "Crear nuevo vehículo",

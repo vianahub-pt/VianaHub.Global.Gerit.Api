@@ -39,6 +39,9 @@ public class UserRoleDomainService : IUserRoleDomainService
         return await _repository.ExistsAsync(tenantId, userId, roleId, ct);
     }
 
+    public Task<bool> ExistsForUserAsync(int tenantId, int userId, CancellationToken ct) =>
+        _repository.ExistsForUserAsync(tenantId, userId, ct);
+
     public async Task<bool> CreateAsync(UserRolesEntity entity, CancellationToken ct)
     {
         var validation = await _validator.ValidateAsync(entity, ct);
@@ -50,6 +53,20 @@ public class UserRoleDomainService : IUserRoleDomainService
         }
 
         return await _repository.CreateAsync(entity, ct);
+    }
+
+    public async Task<UserRoleUpdateResult> ReplaceRoleAsync(int tenantId, int userId, int roleId, CancellationToken ct)
+    {
+        var candidate = new UserRolesEntity(tenantId, userId, roleId);
+        var validation = await _validator.ValidateAsync(candidate, ct);
+        if (!validation.IsValid)
+        {
+            foreach (var error in validation.Errors)
+                _notify.Add(error.ErrorMessage, 400);
+            return UserRoleUpdateResult.InvalidInput;
+        }
+
+        return await _repository.ReplaceRoleAsync(tenantId, userId, roleId, ct);
     }
     public async Task<bool> DeleteAsync(int tenantId, int userId, int roleId, CancellationToken ct)
     {

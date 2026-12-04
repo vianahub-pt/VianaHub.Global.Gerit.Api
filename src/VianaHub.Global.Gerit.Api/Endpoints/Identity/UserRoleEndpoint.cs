@@ -30,6 +30,24 @@ public static class UserRoleEndpoint
         .Produces<IList<UserRoleResponse>>(StatusCodes.Status200OK)
         .Produces<ErrorResponse>(StatusCodes.Status500InternalServerError);
 
+        groupV1.MapPut("/user/{userId:int}", async ([FromRoute] int userId, [FromBody] UpdateUserRoleRequest request, [FromServices] IUserRoleAppService appService, [FromServices] INotify notify, CancellationToken ct) =>
+        {
+            var result = await appService.UpdateAsync(userId, request, ct);
+            return notify.CustomResponse(result, 200);
+        })
+        .CustomAuthorize("Admin,BackOffice,Manager", "UserRoles", "Update")
+        .WithName("UpdateUserRole")
+        .WithSummary("Swagger.Endpoint.UserRole.Update.Summary")
+        .WithDescription("Swagger.Endpoint.UpdateUserRole.Description")
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces<ErrorResponse>(StatusCodes.Status403Forbidden)
+        .Produces<UserRoleResponse>(StatusCodes.Status200OK)
+        .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
+        .Produces<ErrorResponse>(StatusCodes.Status404NotFound)
+        .Produces<ErrorResponse>(StatusCodes.Status409Conflict)
+        .Produces<ErrorResponse>(StatusCodes.Status410Gone)
+        .Produces<ErrorResponse>(StatusCodes.Status500InternalServerError);
+
         groupV1.MapGet("/users/{userId}/roles/{roleId}", async ([FromRoute] int userId, [FromRoute] int roleId, [FromServices] IUserRoleAppService appService, [FromServices] INotify notify, CancellationToken ct) =>
         {
             var result = await appService.GetByIdAsync(userId, roleId, ct);

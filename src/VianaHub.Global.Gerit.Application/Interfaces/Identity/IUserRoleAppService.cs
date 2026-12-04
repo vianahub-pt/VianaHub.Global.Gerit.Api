@@ -11,6 +11,7 @@ public interface IUserRoleAppService
     Task<IList<UserRoleResponse>> GetByRoleAsync(int roleId, CancellationToken ct);
     Task<IList<UserRoleResponse>> GetAllAsync(CancellationToken ct);
     Task<UserRoleResponse?> CreateAsync(CreateUserRoleRequest request, CancellationToken ct);
+    Task<UserRoleResponse?> UpdateAsync(int userId, UpdateUserRoleRequest request, CancellationToken ct);
     Task DeleteAsync(int userId, int roleId, CancellationToken ct);
     Task<bool> BulkUploadAsync(IFormFile? file, CancellationToken ct);
 }

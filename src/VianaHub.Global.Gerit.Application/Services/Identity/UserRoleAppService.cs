@@ -89,7 +89,7 @@ public class UserRoleAppService : IUserRoleAppService
         if (!await ValidateParentsAsync(tenantId, request.UserId, request.RoleId, ct))
             return null;
 
-        if (await _repository.ExistsAsync(tenantId, request.UserId, request.RoleId, ct))
+        if (await _repository.ExistsForUserAsync(tenantId, request.UserId, ct))
         {
             NotifyConflict();
             return null;
@@ -107,6 +107,45 @@ public class UserRoleAppService : IUserRoleAppService
 
             var created = await _repository.GetByIdAsync(tenantId, request.UserId, request.RoleId, ct);
             return UserRoleMapper.ToResponse(created ?? entity);
+        }
+        catch (UserRoleConflictException)
+        {
+            NotifyConflict();
+            return null;
+        }
+    }
+
+    public async Task<UserRoleResponse?> UpdateAsync(int userId, UpdateUserRoleRequest request, CancellationToken ct)
+    {
+        var tenantId = _currentUser.GetTenantId();
+        if (!await ValidateParentsAsync(tenantId, userId, request.RoleId, ct))
+            return null;
+
+        try
+        {
+            var result = await _domain.ReplaceRoleAsync(tenantId, userId, request.RoleId, ct);
+            switch (result)
+            {
+                case UserRoleUpdateResult.InvalidInput:
+                    return null;
+                case UserRoleUpdateResult.Updated:
+                    var updated = await _repository.GetByIdAsync(tenantId, userId, request.RoleId, ct);
+                    return updated is null ? null : UserRoleMapper.ToResponse(updated);
+                case UserRoleUpdateResult.AssociationNotFound:
+                    _notify.Add(_localization.GetMessage("Application.Service.UserRole.Update.ResourceNotFound"), 410);
+                    return null;
+                case UserRoleUpdateResult.MultipleAssociations:
+                    NotifyConflict();
+                    return null;
+                case UserRoleUpdateResult.UserNotFound:
+                    _notify.Add(_localization.GetMessage("Application.Service.User.GetById.ResourceNotFound"), 404);
+                    return null;
+                case UserRoleUpdateResult.RoleNotFound:
+                    _notify.Add(_localization.GetMessage("Application.Service.UserRole.Create.RoleNotFound"), 404);
+                    return null;
+                default:
+                    throw new InvalidOperationException("Unknown user role update result.");
+            }
         }
         catch (UserRoleConflictException)
         {
@@ -161,7 +200,7 @@ public class UserRoleAppService : IUserRoleAppService
 
         var tenantId = _currentUser.GetTenantId();
         var entities = new List<UserRolesEntity>();
-        var keys = new HashSet<(int UserId, int RoleId)>();
+        var users = new HashSet<int>();
         try
         {
             using var reader = new StreamReader(file.OpenReadStream(), new System.Text.UTF8Encoding(true, true), false);
@@ -199,7 +238,7 @@ public class UserRoleAppService : IUserRoleAppService
                     return false;
                 }
 
-                if (!keys.Add((userId, roleId)))
+                if (!users.Add(userId))
                 {
                     NotifyConflict();
                     return false;
@@ -223,7 +262,7 @@ public class UserRoleAppService : IUserRoleAppService
         {
             if (!await ValidateParentsAsync(tenantId, entity.UserId, entity.RoleId, ct))
                 return false;
-            if (await _repository.ExistsAsync(tenantId, entity.UserId, entity.RoleId, ct))
+            if (await _repository.ExistsForUserAsync(tenantId, entity.UserId, ct))
             {
                 NotifyConflict();
                 return false;
