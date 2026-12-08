@@ -26,6 +26,13 @@ public class VisitDataRepository : IVisitDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<VisitEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<VisitEntity>()
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<VisitEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _context.Set<VisitEntity>()
@@ -106,7 +113,10 @@ public class VisitDataRepository : IVisitDataRepository
 
     public async Task<bool> UpdateAsync(VisitEntity entity, CancellationToken ct)
     {
-        _context.Set<VisitEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("VisitEntity must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

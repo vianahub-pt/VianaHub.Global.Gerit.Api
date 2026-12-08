@@ -10,6 +10,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Business;
 public interface IClientAddressDataRepository
 {
     Task<ClientAddressesEntity?> GetByIdAsync(int clientId, int id, CancellationToken ct);
+    Task<ClientAddressesEntity?> GetByIdForUpdateAsync(int clientId, int id, CancellationToken ct);
     Task<IEnumerable<ClientAddressesEntity>> GetAllAsync(int clientId, CancellationToken ct);
     Task<ListPage<ClientAddressesEntity>> GetPagedAsync(int clientId, PagedFilter request, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);

@@ -74,7 +74,7 @@ public class EquipmentVehicleIsActiveTests
         var service = new VehicleAppService(repo.Object, domain.Object, new Notify(), Localization(), CurrentUser().Object,
             Mock.Of<IFileValidationService>());
         var entity = new VehicleEntity(7, 1, 1, "AA-00-AA", null, null, 2020, null, null, 17, false);
-        repo.Setup(x => x.GetByIdAsync(42, default)).ReturnsAsync(entity);
+        repo.Setup(x => x.GetByIdForUpdateAsync(42, default)).ReturnsAsync(entity);
         domain.Setup(x => x.UpdateAsync(entity, default)).ReturnsAsync(true);
 
         Assert.True(await service.UpdateAsync(42, new UpdateVehicleRequest { Plate = "AA-00-AA", StatusDefinitionId = 1, StatusDomainId = 1, Year = 2020 }, default));

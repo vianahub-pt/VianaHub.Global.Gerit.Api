@@ -30,6 +30,14 @@ public class ClientAddressRepository : IClientAddressDataRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    public async Task<ClientAddressesEntity?> GetByIdForUpdateAsync(int clientId, int id, CancellationToken ct)
+    {
+        return await _context.ClientAddresses
+            .AsTracking()
+            .Where(x => x.ClientId == clientId && x.Id == id && !x.IsDeleted)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<IEnumerable<ClientAddressesEntity>> GetAllAsync(int clientId, CancellationToken ct)
     {
         return await _context.ClientAddresses
@@ -170,14 +178,19 @@ public class ClientAddressRepository : IClientAddressDataRepository
 
     public async Task<bool> UpdateAsync(ClientAddressesEntity entity, CancellationToken ct)
     {
-        _context.ClientAddresses.Update(entity);
-        try { return await _context.SaveChangesAsync(ct) > 0; }
-        catch (DbUpdateException ex) { throw new ClientAddressConflictException(ex); }
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("ClientAddressesEntity must be loaded for update before persistence.");
+
+        return await _context.SaveChangesAsync(ct) > 0;
     }
 
     public async Task<bool> DeleteAsync(ClientAddressesEntity entity, CancellationToken ct)
     {
-        _context.ClientAddresses.Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("ClientAddressesEntity must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

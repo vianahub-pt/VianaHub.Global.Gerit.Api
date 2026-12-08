@@ -137,7 +137,7 @@ public class ClientAddressAppService : IClientAddressAppService
 
     public async Task<bool> UpdateAsync(int clientId, int id, UpdateClientAddressRequest request, CancellationToken ct)
     {
-        var clientAddress = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientAddress = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientAddress == null || clientAddress.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Update.ResourceNotFound"), 410);
@@ -180,7 +180,7 @@ public class ClientAddressAppService : IClientAddressAppService
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Activate.ResourceNotFound"), 410);
             return false;
         }
-        var clientAddress = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientAddress = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientAddress == null || clientAddress.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Activate.ResourceNotFound"), 410);
@@ -198,7 +198,7 @@ public class ClientAddressAppService : IClientAddressAppService
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Deactivate.ResourceNotFound"), 410);
             return false;
         }
-        var clientAddress = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientAddress = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientAddress == null || clientAddress.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Deactivate.ResourceNotFound"), 410);
@@ -216,7 +216,7 @@ public class ClientAddressAppService : IClientAddressAppService
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Delete.ResourceNotFound"), 410);
             return false;
         }
-        var clientAddress = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientAddress = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientAddress == null || clientAddress.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientAddress.Delete.ResourceNotFound"), 410);

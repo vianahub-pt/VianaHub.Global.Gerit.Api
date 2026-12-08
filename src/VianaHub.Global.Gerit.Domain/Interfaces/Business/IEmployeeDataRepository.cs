@@ -7,6 +7,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Business;
 public interface IEmployeeDataRepository
 {
     Task<EmployeeEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<EmployeeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<IEnumerable<EmployeeEntity>> GetAllAsync(CancellationToken ct);
     Task<ListPage<EmployeeEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);

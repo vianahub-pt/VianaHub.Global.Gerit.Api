@@ -7,6 +7,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Billing;
 public interface ISubscriptionDataRepository
 {
     Task<SubscriptionEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<SubscriptionEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<IEnumerable<SubscriptionEntity>> GetAllAsync(CancellationToken ct);
     Task<ListPage<SubscriptionEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);

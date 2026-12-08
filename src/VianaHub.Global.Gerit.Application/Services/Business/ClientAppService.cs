@@ -129,7 +129,7 @@ public class ClientAppService : IClientAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateClientRequest request, CancellationToken ct)
     {
-        var client = await _repo.GetByIdAsync(id, ct);
+        var client = await _repo.GetByIdForUpdateAsync(id, ct);
 
         if (client == null || client.TenantId != TenantId || client.IsDeleted)
         {
@@ -177,7 +177,7 @@ public class ClientAppService : IClientAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var client = await _repo.GetByIdAsync(id, ct);
+        var client = await _repo.GetByIdForUpdateAsync(id, ct);
         if (client == null || client.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Client.Activate.ResourceNotFound"), 410);
@@ -196,7 +196,7 @@ public class ClientAppService : IClientAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var client = await _repo.GetByIdAsync(id, ct);
+        var client = await _repo.GetByIdForUpdateAsync(id, ct);
         if (client == null || client.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Client.Deactivate.ResourceNotFound"), 410);
@@ -215,7 +215,7 @@ public class ClientAppService : IClientAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var client = await _repo.GetByIdAsync(id, ct);
+        var client = await _repo.GetByIdForUpdateAsync(id, ct);
         if (client == null || client.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Client.Delete.ResourceNotFound"), 410);

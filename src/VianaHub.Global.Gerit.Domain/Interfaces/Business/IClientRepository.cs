@@ -10,6 +10,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Business;
 public interface IClientRepository
 {
     Task<ClientEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<ClientEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<IEnumerable<ClientEntity>> GetAllAsync(CancellationToken ct);
     Task<ListPage<ClientEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);
