@@ -92,15 +92,15 @@ As nove fases abaixo aplicam-se também às capabilities da Gerit API. A execuç
 6. **Integração em develop** — rever o diff, criar commit, publicar a branch, abrir PR, acompanhar CI/CodeQL e disponibilizar para merge humano.
 7. **Release em main** — validar o estado pós-merge, preparar PR `develop → main`, acompanhar os checks, aguardar merge humano e confirmar publicação oficial e validação em QA/HML.
 8. **Encerramento** — sincronizar `main → develop` pelo processo protegido, verificar integridade e estado final, encerrar a capability e atualizar o roadmap apenas no mecanismo/documento existente.
-9. **Cleanup** — após confirmar que não há trabalho por integrar nem worktrees dependentes, limpar branches locais conforme a política Gerit, mantendo apenas `main` e `develop` quando o cleanup for solicitado.
+9. **Cleanup** — a fase é obrigatória e não depende de autorização humana adicional. Confirmar que não existem alterações locais, trabalho por integrar, branches necessárias a PRs abertos ou worktrees dependentes; remover com segurança as branches locais elegíveis e manter apenas `main` e `develop`. Preservar e reportar qualquer branch ou worktree que não possa ser removido sem risco de perda de trabalho.
 
 Na Gerit API, os gates próprios são os do ecossistema .NET: build Release, xUnit, testes unitários, testes de integração, contratos HTTP, testes relacionais, format/analyzers e análise de dependências/segurança conforme o impacto. Usar os mecanismos de homologação da API já existentes. Se uma alteração da API impactar uma jornada Web, coordenar o smoke canónico no Gerit Web; não presumir Playbooks, configurações ou mecanismos locais que não tenham sido identificados. Requisitos do Design System aplicam-se quando a tarefa inclui implementação Web.
 
 ## Diretriz de resolução autónoma de impedimentos técnicos
 
 - Não interromper implementação ou homologação por um impedimento cuja causa esteja identificada e cuja resolução pertença ao escopo e às permissões autorizadas.
-- Se opt-ins, runners, preflights, testes ou mecanismos existentes forem insuficientes, analisar e corrigir ou complementar o mecanismo dentro da infraestrutura existente, sem criar um sistema paralelo.
-- Basear as soluções em evidências técnicas; não usar tentativa e erro que possa afetar dados, segurança ou infraestrutura.
+- Sempre que os opt-ins, runners, preflights, testes ou mecanismos existentes forem insuficientes, analisar, corrigir, complementar ou recriar os mecanismos necessários dentro da infraestrutura existente. Não criar infraestrutura paralela nem contornar gates.
+- Implementar soluções fundamentadas em evidências técnicas, sem tentativa e erro.
 - Preservar os objetivos de segurança dos gates; corrigir limitações sem remover os controlos necessários.
 - As mutações funcionais necessárias em QA estão autorizadas pelo processo Gerit e não exigem nova autorização funcional por capability. Essa autorização não dispensa preflight, ambiente/catálogo autorizado, isolamento, dados temporários, proteção de RLS/constraints/interceptors e cleanup determinístico. Não executar mutações em produção.
 - Executar autonomamente análise, implementação, testes, smoke autorizado, correções, commits, push, criação de PR e acompanhamento dos checks CI, dentro das permissões efetivas do executor.
@@ -119,7 +119,9 @@ Na Gerit API, os gates próprios são os do ecossistema .NET: build Release, xUn
 
 ## GitHub CLI e operações GitHub
 
-- Computer Control, Computer Use e automação do browser são proibidos para operações GitHub. Usar `git`, GitHub CLI (`gh`) e mecanismos autorizados de API.
+- É expressamente proibido utilizar ou solicitar Computer Control ou Computer Use.
+- É proibido recorrer à automação do browser para operações GitHub.
+- `git`, GitHub CLI (`gh`) e mecanismos autorizados de API são mecanismos autorizados.
 - Utilizar `gh` através da sessão autenticada e autorizada disponível. Falha de um conector GitHub não é, por si só, bloqueio enquanto existir alternativa autorizada por `gh`.
 - Antes de declarar falha de autenticação, comparar identidade e contexto do executor, caminho/executável do `gh`, diretório de configuração e variáveis de ambiente sem expor valores de credenciais. Investigar diferenças entre ambientes de execução.
 - Não renovar, copiar, extrair ou substituir credenciais funcionais sem necessidade e autorização; nunca imprimir tokens.
