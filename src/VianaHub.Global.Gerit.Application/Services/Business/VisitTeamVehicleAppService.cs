@@ -85,7 +85,7 @@ public class VisitTeamVehicleAppService : IVisitTeamVehiclesAppService
 
     public async Task<bool> UpdateAsync(int visitTeamId, int id, UpdateVisitTeamVehicleRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamVehicle.Update.ResourceNotFound"), 410);
@@ -98,7 +98,7 @@ public class VisitTeamVehicleAppService : IVisitTeamVehiclesAppService
 
     public async Task<bool> ActivateAsync(int visitTeamId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamVehicle.Activate.ResourceNotFound"), 410);
@@ -111,7 +111,7 @@ public class VisitTeamVehicleAppService : IVisitTeamVehiclesAppService
 
     public async Task<bool> DeactivateAsync(int visitTeamId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamVehicle.Deactivate.ResourceNotFound"), 410);
@@ -124,7 +124,7 @@ public class VisitTeamVehicleAppService : IVisitTeamVehiclesAppService
 
     public async Task<bool> DeleteAsync(int visitTeamId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamVehicle.Delete.ResourceNotFound"), 410);

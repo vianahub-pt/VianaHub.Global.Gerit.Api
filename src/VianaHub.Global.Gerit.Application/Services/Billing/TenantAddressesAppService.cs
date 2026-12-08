@@ -95,7 +95,7 @@ public class TenantAddressesAppService : ITenantAddressesAppService
 
     public async Task<bool> UpdateAsync(int tenantId, int id, UpdateTenantAddressRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(tenantId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(tenantId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.TenantAddress.Update.ResourceNotFound"), 410);
@@ -131,7 +131,7 @@ public class TenantAddressesAppService : ITenantAddressesAppService
 
     public async Task<bool> ActivateAsync(int tenantId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(tenantId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(tenantId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.TenantAddress.Activate.ResourceNotFound"), 410);
@@ -150,7 +150,7 @@ public class TenantAddressesAppService : ITenantAddressesAppService
 
     public async Task<bool> DeactivateAsync(int tenantId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(tenantId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(tenantId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.TenantAddress.Deactivate.ResourceNotFound"), 410);
@@ -169,7 +169,7 @@ public class TenantAddressesAppService : ITenantAddressesAppService
 
     public async Task<bool> DeleteAsync(int tenantId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(tenantId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(tenantId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.TenantAddress.Delete.ResourceNotFound"), 410);

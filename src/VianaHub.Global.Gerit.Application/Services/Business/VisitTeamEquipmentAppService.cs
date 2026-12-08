@@ -84,7 +84,7 @@ public class VisitTeamEquipmentAppService : IVisitTeamEquipmentsAppService
 
     public async Task<bool> UpdateAsync(int visitTeamId, int id, UpdateVisitTeamEquipmentRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamEquipment.Update.ResourceNotFound"), 410);
@@ -97,7 +97,7 @@ public class VisitTeamEquipmentAppService : IVisitTeamEquipmentsAppService
 
     public async Task<bool> ActivateAsync(int visitTeamId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamEquipment.Activate.ResourceNotFound"), 410);
@@ -110,7 +110,7 @@ public class VisitTeamEquipmentAppService : IVisitTeamEquipmentsAppService
 
     public async Task<bool> DeactivateAsync(int visitTeamId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamEquipment.Deactivate.ResourceNotFound"), 410);
@@ -123,7 +123,7 @@ public class VisitTeamEquipmentAppService : IVisitTeamEquipmentsAppService
 
     public async Task<bool> DeleteAsync(int visitTeamId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.VisitTeamId != visitTeamId)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitTeamEquipment.Delete.ResourceNotFound"), 410);

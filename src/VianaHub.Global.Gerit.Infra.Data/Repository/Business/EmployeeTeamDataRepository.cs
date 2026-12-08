@@ -26,6 +26,13 @@ public class EmployeeTeamDataRepository : IEmployeeTeamDataRepository
             .FirstOrDefaultAsync(x => x.EmployeeId == employeeId && x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<EmployeeTeamEntity?> GetByIdForUpdateAsync(int employeeId, int id, CancellationToken ct)
+    {
+        return await _context.Set<EmployeeTeamEntity>()
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.EmployeeId == employeeId && x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<EmployeeTeamEntity>> GetAllAsync(int employeeId, CancellationToken ct)
     {
         return await _context.Set<EmployeeTeamEntity>()
@@ -83,8 +90,10 @@ public class EmployeeTeamDataRepository : IEmployeeTeamDataRepository
 
     public async Task<bool> UpdateAsync(EmployeeTeamEntity entity, CancellationToken ct)
     {
-        _context.Update(entity);
-        var result = await _context.SaveChangesAsync(ct);
-        return result > 0;
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("EmployeeTeamEntity must be loaded for update before persistence.");
+
+        return await _context.SaveChangesAsync(ct) > 0;
     }
 }

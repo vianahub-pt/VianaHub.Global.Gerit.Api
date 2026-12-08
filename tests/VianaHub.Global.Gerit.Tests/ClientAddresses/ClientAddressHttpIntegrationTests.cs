@@ -355,6 +355,7 @@ public sealed class ClientAddressHttpIntegrationTests
         }
         private void Add(ClientEntity client) => _clients[client.Id] = client;
         public Task<ClientEntity?> GetByIdAsync(int id, CancellationToken ct) => Task.FromResult(_clients.TryGetValue(id, out var value) && value.TenantId == Tenant() ? value : null);
+        public Task<ClientEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct) => GetByIdAsync(id, ct);
         public Task<IEnumerable<ClientEntity>> GetAllAsync(CancellationToken ct) => Task.FromResult<IEnumerable<ClientEntity>>(_clients.Values.Where(x => x.TenantId == Tenant()).ToList());
         public Task<ListPage<ClientEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct) => Task.FromResult(new ListPage<ClientEntity>());
         public Task<bool> ExistsByIdAsync(int id, CancellationToken ct) => Task.FromResult(_clients.TryGetValue(id, out var value) && value.TenantId == Tenant());
@@ -406,6 +407,7 @@ public sealed class ClientAddressHttpIntegrationTests
         private int Tenant() => int.TryParse(_http.HttpContext?.User.FindFirst("tenant_id")?.Value, out var tenant) ? tenant : 7;
         private bool Visible(ClientAddressesEntity x) => x.TenantId == Tenant();
         public Task<ClientAddressesEntity?> GetByIdAsync(int clientId, int id, CancellationToken ct) => Task.FromResult(_items.SingleOrDefault(x => Visible(x) && x.ClientId == clientId && x.Id == id && !x.IsDeleted));
+        public Task<ClientAddressesEntity?> GetByIdForUpdateAsync(int clientId, int id, CancellationToken ct) => GetByIdAsync(clientId, id, ct);
         public Task<IEnumerable<ClientAddressesEntity>> GetAllAsync(int clientId, CancellationToken ct) => Task.FromResult<IEnumerable<ClientAddressesEntity>>(_items.Where(x => Visible(x) && x.ClientId == clientId && !x.IsDeleted).ToList());
         public Task<ListPage<ClientAddressesEntity>> GetPagedAsync(int clientId, PagedFilter request, CancellationToken ct)
         {

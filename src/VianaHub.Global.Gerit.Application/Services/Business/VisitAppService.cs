@@ -106,7 +106,7 @@ public class VisitAppService : IVisitAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateVisitRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Visit.Update.ResourceNotFound"), 410);
@@ -143,7 +143,7 @@ public class VisitAppService : IVisitAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Visit.Activate.ResourceNotFound"), 410);
@@ -156,7 +156,7 @@ public class VisitAppService : IVisitAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Visit.Deactivate.ResourceNotFound"), 410);
@@ -169,7 +169,7 @@ public class VisitAppService : IVisitAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Visit.Delete.ResourceNotFound"), 410);

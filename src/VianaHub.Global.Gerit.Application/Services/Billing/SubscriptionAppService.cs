@@ -119,7 +119,7 @@ public class SubscriptionAppService : ISubscriptionAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateSubscriptionRequest request, CancellationToken ct)
     {
-        var entity = await _domain.GetByIdAsync(id, ct);
+        var entity = await _domain.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Subscription.Update.ResourceNotFound"), 404);
@@ -146,7 +146,7 @@ public class SubscriptionAppService : ISubscriptionAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _domain.GetByIdAsync(id, ct);
+        var entity = await _domain.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Subscription.Activate.ResourceNotFound"), 404);
@@ -159,7 +159,7 @@ public class SubscriptionAppService : ISubscriptionAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _domain.GetByIdAsync(id, ct);
+        var entity = await _domain.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Subscription.Deactivate.ResourceNotFound"), 404);
@@ -172,7 +172,7 @@ public class SubscriptionAppService : ISubscriptionAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _domain.GetByIdAsync(id, ct);
+        var entity = await _domain.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Subscription.Delete.ResourceNotFound"), 404);
@@ -185,7 +185,7 @@ public class SubscriptionAppService : ISubscriptionAppService
 
     public async Task<bool> CancelAsync(int id, CancelSubscriptionRequest request, CancellationToken ct)
     {
-        var entity = await _domain.GetByIdAsync(id, ct);
+        var entity = await _domain.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Subscription.Cancel.ResourceNotFound"), 404);
@@ -198,7 +198,7 @@ public class SubscriptionAppService : ISubscriptionAppService
 
     public async Task<bool> RenewAsync(int id, RenewSubscriptionRequest request, CancellationToken ct)
     {
-        var entity = await _domain.GetByIdAsync(id, ct);
+        var entity = await _domain.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Subscription.Renew.ResourceNotFound"), 404);

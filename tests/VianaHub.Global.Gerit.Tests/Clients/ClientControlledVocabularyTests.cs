@@ -245,6 +245,7 @@ public sealed class ClientControlledVocabularyTests
             Client = client;
             var repo = new Mock<IClientRepository>(MockBehavior.Strict);
             repo.Setup(value => value.GetByIdAsync(23, It.IsAny<CancellationToken>())).ReturnsAsync(client);
+            repo.Setup(value => value.GetByIdForUpdateAsync(23, It.IsAny<CancellationToken>())).ReturnsAsync(client);
             var current = new Mock<ICurrentUserService>();
             current.Setup(value => value.GetTenantId()).Returns(1);
             current.Setup(value => value.GetUserId()).Returns(1);

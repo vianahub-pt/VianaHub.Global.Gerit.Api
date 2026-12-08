@@ -8,6 +8,7 @@ public interface IVisitTeamVehicleDataRepository
 {
     Task<IEnumerable<VisitTeamVehicleEntity>> GetAllAsync(CancellationToken ct);
     Task<VisitTeamVehicleEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<VisitTeamVehicleEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<ListPage<VisitTeamVehicleEntity>> GetPagedAsync(PagedFilter filter, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int tenantId, int interventionTeamId, int vehicleId, CancellationToken ct);
     Task<bool> AddAsync(VisitTeamVehicleEntity entity, CancellationToken ct);

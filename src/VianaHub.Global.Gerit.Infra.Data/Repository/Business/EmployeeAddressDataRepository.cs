@@ -25,6 +25,13 @@ public class EmployeeAddressDataRepository : IEmployeeAddressDataRepository
             .FirstOrDefaultAsync(x => x.EmployeeId == employeeId && x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<EmployeeAddressesEntity?> GetByIdForUpdateAsync(int employeeId, int id, CancellationToken ct)
+    {
+        return await _context.EmployeeAddresses
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.EmployeeId == employeeId && x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<EmployeeAddressesEntity>> GetAllAsync(int employeeId, CancellationToken ct)
     {
         return await _context.EmployeeAddresses
@@ -118,7 +125,10 @@ public class EmployeeAddressDataRepository : IEmployeeAddressDataRepository
 
     public async Task<bool> UpdateAsync(EmployeeAddressesEntity entity, CancellationToken ct)
     {
-        _context.EmployeeAddresses.Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("EmployeeAddressesEntity must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }
