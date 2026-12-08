@@ -7,6 +7,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Business;
 public interface IEquipmentDataRepository
 {
     Task<EquipmentEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<EquipmentEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<IEnumerable<EquipmentEntity>> GetAllAsync(CancellationToken ct);
     Task<ListPage<EquipmentEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);
