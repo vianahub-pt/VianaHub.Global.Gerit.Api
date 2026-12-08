@@ -138,7 +138,7 @@ public class CatalogCreationTests
     {
         var document = new DocumentTypeEntity("NATIONAL_ID", 1);
         document.Translations.Add(new(0, "en-US", "National ID", null));
-        _repo.Setup(x => x.GetByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(document);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(document);
         _repo.Setup(x => x.UpdateAsync(document, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Assert.True(await CreateService().UpdateTranslationAsync(7, 0, new UpdateDocumentTypeTranslationRequest { Name = "Identity card" }, CancellationToken.None));
         Assert.Equal("NATIONAL_ID", document.Code);
@@ -146,7 +146,7 @@ public class CatalogCreationTests
 
         var status = new StatusDefinitionEntity(1, 5, "IN_PROGRESS", 0, false, 1);
         status.Translations.Add(new(1, 5, 0, "en-US", "In progress", null));
-        _statusRepo.Setup(x => x.GetByIdAsync(8, It.IsAny<CancellationToken>())).ReturnsAsync(status);
+        _statusRepo.Setup(x => x.GetByIdForUpdateAsync(8, It.IsAny<CancellationToken>())).ReturnsAsync(status);
         _statusRepo.Setup(x => x.UpdateAsync(status, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Assert.True(await CreateStatusService().UpdateTranslationAsync(8, 0, new UpdateStatusDefinitionTranslationRequest { Name = "Working" }, CancellationToken.None));
         Assert.Equal("IN_PROGRESS", status.Code);
