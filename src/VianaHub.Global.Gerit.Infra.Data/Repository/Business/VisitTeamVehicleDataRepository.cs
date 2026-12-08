@@ -27,6 +27,13 @@ public class VisitTeamVehicleDataRepository : IVisitTeamVehicleDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<VisitTeamVehicleEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<VisitTeamVehicleEntity>()
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<VisitTeamVehicleEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _context.Set<VisitTeamVehicleEntity>()
@@ -93,7 +100,10 @@ public class VisitTeamVehicleDataRepository : IVisitTeamVehicleDataRepository
 
     public async Task<bool> UpdateAsync(VisitTeamVehicleEntity entity, CancellationToken ct)
     {
-        _context.Set<VisitTeamVehicleEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("VisitTeamVehicleEntity must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

@@ -89,7 +89,7 @@ public class ClientAddressAppServiceTests
     {
         var entity = new ClientAddressesEntity(7, 10, 2, "PT", "Street", "12", null, "N", "City", "District", "1000", null, null, null, false, 17);
         typeof(ClientAddressesEntity).GetProperty("Id")!.SetValue(entity, 42);
-        _repo.Setup(x => x.GetByIdAsync(10, 42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         _repo.Setup(x => x.ExistsByIdentityAsync(10, 42, It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _domain.Setup(x => x.UpdateAsync(It.IsAny<ClientAddressesEntity>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
@@ -125,7 +125,7 @@ public class ClientAddressAppServiceTests
     {
         var entity = new ClientAddressesEntity(7, 10, 2, "PT", "Street", null, null, "N", "City", null, "1000", null, null, null, false, 17);
         typeof(ClientAddressesEntity).GetProperty("Id")!.SetValue(entity, 42);
-        _repo.Setup(x => x.GetByIdAsync(10, 42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         _domain.Setup(x => x.ActivateAsync(entity, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var result = await _service.ActivateAsync(10, 42, default);
@@ -170,7 +170,7 @@ public class ClientAddressAppServiceTests
     {
         var entity = new ClientAddressesEntity(7, 10, 2, "PT", "Street", null, null, "N", "City", null, "1000", null, null, null, false, 17);
         typeof(ClientAddressesEntity).GetProperty("Id")!.SetValue(entity, 42);
-        _repo.Setup(x => x.GetByIdAsync(10, 42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         _repo.Setup(x => x.ExistsByIdentityAsync(10, 42, It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _domain.Setup(x => x.UpdateAsync(entity, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Assert.True(await _service.UpdateAsync(10, 42, new UpdateClientAddressRequest { AddressTypeId = 2, CountryCode = "PT", Street = "Street", Neighborhood = "N", City = "City", PostalCode = "1000", IsActive = false }, default));

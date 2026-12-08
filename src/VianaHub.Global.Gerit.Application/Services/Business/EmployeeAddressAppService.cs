@@ -100,7 +100,7 @@ public class EmployeeAddressAppService : IEmployeeAddressAppService
 
     public async Task<bool> UpdateAsync(int employeeId, int id, UpdateEmployeeAddressRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeAddress.Update.ResourceNotFound"), 410);
@@ -127,7 +127,7 @@ public class EmployeeAddressAppService : IEmployeeAddressAppService
 
     public async Task<bool> ActivateAsync(int employeeId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeAddress.Activate.ResourceNotFound"), 410);
@@ -140,7 +140,7 @@ public class EmployeeAddressAppService : IEmployeeAddressAppService
 
     public async Task<bool> DeactivateAsync(int employeeId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeAddress.Deactivate.ResourceNotFound"), 410);
@@ -153,7 +153,7 @@ public class EmployeeAddressAppService : IEmployeeAddressAppService
 
     public async Task<bool> DeleteAsync(int employeeId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeAddress.Delete.ResourceNotFound"), 410);

@@ -29,6 +29,13 @@ public class SubscriptionDataRepository : ISubscriptionDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<SubscriptionEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<SubscriptionEntity>()
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<SubscriptionEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _context.Set<SubscriptionEntity>()
@@ -203,7 +210,10 @@ public class SubscriptionDataRepository : ISubscriptionDataRepository
 
     public async Task<bool> UpdateAsync(SubscriptionEntity entity, CancellationToken ct)
     {
-        _context.Set<SubscriptionEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("SubscriptionEntity must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

@@ -28,6 +28,10 @@ public class SubscriptionDomainService : ISubscriptionDomainService
     {
         return await _repo.GetByIdAsync(id, ct);
     }
+    public async Task<SubscriptionEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _repo.GetByIdForUpdateAsync(id, ct);
+    }
     public async Task<IEnumerable<SubscriptionEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _repo.GetAllAsync(ct);

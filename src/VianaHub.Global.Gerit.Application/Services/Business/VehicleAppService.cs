@@ -83,7 +83,7 @@ public class VehicleAppService : IVehicleAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateVehicleRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Vehicle.Update.ResourceNotFound"), 410);
@@ -96,7 +96,7 @@ public class VehicleAppService : IVehicleAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Vehicle.Activate.ResourceNotFound"), 410);
@@ -109,7 +109,7 @@ public class VehicleAppService : IVehicleAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Vehicle.Deactivate.ResourceNotFound"), 410);
@@ -122,7 +122,7 @@ public class VehicleAppService : IVehicleAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Vehicle.Delete.ResourceNotFound"), 410);

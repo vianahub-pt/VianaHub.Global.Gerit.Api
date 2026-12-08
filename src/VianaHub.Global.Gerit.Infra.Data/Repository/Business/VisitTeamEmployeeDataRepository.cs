@@ -26,6 +26,13 @@ public class VisitTeamEmployeeDataRepository : IVisitTeamEmployeeDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<VisitTeamEmployeeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<VisitTeamEmployeeEntity>()
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<VisitTeamEmployeeEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _context.Set<VisitTeamEmployeeEntity>()
@@ -135,7 +142,10 @@ public class VisitTeamEmployeeDataRepository : IVisitTeamEmployeeDataRepository
 
     public async Task<bool> UpdateAsync(VisitTeamEmployeeEntity entity, CancellationToken ct)
     {
-        _context.Set<VisitTeamEmployeeEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("VisitTeamEmployeeEntity must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

@@ -127,7 +127,7 @@ public class ClientAppServiceTests
             DateTime.UtcNow.AddYears(-30), "male", "PT", null, null, null, 1, 1, 5);
         entity.Deactivate(5);
         typeof(ClientEntity).GetProperty("Id")!.SetValue(entity, 42);
-        repo.Setup(x => x.GetByIdAsync(42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        repo.Setup(x => x.GetByIdForUpdateAsync(42, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         domain.Setup(x => x.UpdateAsync(entity, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         var service = new ClientAppService(repo.Object, domain.Object, notify.Object, localization.Object,
             currentUser.Object, Mock.Of<IFileValidationService>(), Mock.Of<ILogger<ClientAppService>>());
@@ -166,7 +166,7 @@ public class ClientAppServiceTests
         currentUserMock.Setup(x => x.GetTenantId()).Returns(1);
         currentUserMock.Setup(x => x.GetUserId()).Returns(1);
         var client = new ClientEntity(1, 1, 1, null, null, "Client", null, null, false, null, null, null, null, null, null, null, null, 1, 1, 1);
-        repoMock.Setup(x => x.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(client);
+        repoMock.Setup(x => x.GetByIdForUpdateAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(client);
 
         var service = new ClientAppService(repoMock.Object, domainMock.Object, notifyMock.Object,
             localizationMock.Object, currentUserMock.Object, new Mock<IFileValidationService>().Object,
