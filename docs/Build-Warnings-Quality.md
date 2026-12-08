@@ -140,7 +140,7 @@ O formato foi limitado por hashes capturados antes das correções; não foi apl
 - Branch confirmada: `feature/refactor-code-natural-keys`.
 - HEAD mantido: `838e924be5f1ce534ff3d7caf4211e895563eebd`.
 - `git status`: **494 entradas modificadas + 23 não rastreadas = 517 entradas; zero staged**. Inclui todo o trabalho funcional anterior, que já estava não commitado.
-- Zero ficheiros rastreados removidos. AGENTS.md e `.opencode` sem alterações.
+- À data daquela auditoria, nenhum ficheiro rastreado tinha sido removido e os documentos de governança e assets de automação permaneciam inalterados.
 - Os três novos artefactos desta limpeza são `Directory.Build.props`, este relatório e `NullablePersistenceContractTests.cs`; os outros ficheiros não rastreados já pertenciam à feature.
 - **GO para commit quanto aos gates solicitados**: budget <10 atingido (zero), testes e verificações aprovados. O commit continua reservado ao utilizador.
 
