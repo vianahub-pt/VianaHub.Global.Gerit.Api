@@ -86,7 +86,7 @@ public class EquipmentAppService : IEquipmentAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateEquipmentRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Equipment.Update.ResourceNotFound"), 410);
@@ -100,7 +100,7 @@ public class EquipmentAppService : IEquipmentAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Equipment.Activate.ResourceNotFound"), 410);
@@ -113,7 +113,7 @@ public class EquipmentAppService : IEquipmentAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Equipment.Deactivate.ResourceNotFound"), 410);
@@ -126,7 +126,7 @@ public class EquipmentAppService : IEquipmentAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Equipment.Delete.ResourceNotFound"), 410);

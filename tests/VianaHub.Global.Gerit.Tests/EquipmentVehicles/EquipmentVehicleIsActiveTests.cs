@@ -38,7 +38,7 @@ public class EquipmentVehicleIsActiveTests
         var service = new EquipmentAppService(Mock.Of<IEquipmentTypeDataRepository>(), repo.Object, domain.Object,
             new Notify(), Localization(), CurrentUser().Object, Mock.Of<IFileValidationService>());
         var entity = new EquipmentEntity(7, 1, 1, 1, "E", null, null, 17, false);
-        repo.Setup(x => x.GetByIdAsync(42, default)).ReturnsAsync(entity);
+        repo.Setup(x => x.GetByIdForUpdateAsync(42, default)).ReturnsAsync(entity);
         domain.Setup(x => x.UpdateAsync(entity, default)).ReturnsAsync(true);
 
         Assert.True(await service.UpdateAsync(42, new UpdateEquipmentRequest { EquipmentTypeId = 1, StatusDefinitionId = 1, StatusDomainId = 1, Name = "E" }, default));
