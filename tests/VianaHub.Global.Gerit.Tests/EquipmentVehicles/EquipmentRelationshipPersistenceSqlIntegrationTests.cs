@@ -36,8 +36,6 @@ public sealed class EquipmentRelationshipPersistenceSqlIntegrationTests
                 {
                     await AssertNextEquipmentIdentityIsNotFourAsync(connection, transaction);
                     var seeded = await SeedAsync(connection, transaction, tenantId);
-                    var repository = new EquipmentDataRepository(
-                        CreateContext(connection, transaction));
                     int redEquipmentId;
 
                     await using (var readContext = CreateContext(connection, transaction))
