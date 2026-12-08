@@ -78,6 +78,7 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
     {
         var connectionString = Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")!;
         var builder = new SqlConnectionStringBuilder(connectionString);
+        Assert.Contains("82.29.172.68", builder.DataSource, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("tgerit", builder.InitialCatalog);
 
         await using (var preflight = new SqlConnection(connectionString))
