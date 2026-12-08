@@ -49,8 +49,14 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
                         entity => [entity.StatusDefinitionId, entity.StatusDomainId]);
                     await AssertLegacyDetachedRedAsync(connection, transaction, seed.ClientA.Id,
                         (db, id, ct) => new ClientRepository(db).GetByIdAsync(id, ct),
-                        entity => entity.Update(seed.PartyBId, seed.SourceBId, null, null, "RED client", null, null, false, null, null, null, null, null, null, null, null, seed.StatusB.Id, seed.DomainB.Id, 29),
-                        entity => [entity.PartyTypeId, entity.AcquisitionSourceTypeId, entity.StatusDefinitionId, entity.StatusDomainId]);
+                        entity => entity.Update(entity.PartyTypeId, entity.AcquisitionSourceTypeId, null, null, "RED client", null, null, false, null, null, null, null, null, null, null, null, seed.StatusB.Id, seed.DomainB.Id, 29),
+                        entity => [entity.StatusDefinitionId, entity.StatusDomainId],
+                        writeContext =>
+                        {
+                            foreach (var entry in writeContext.ChangeTracker.Entries()
+                                .Where(entry => entry.Entity is PartyTypeEntity or PartyTypeTranslationsEntity))
+                                entry.State = EntityState.Unchanged;
+                        });
                     await AssertLegacyDetachedRedAsync(connection, transaction, seed.VisitA.Id,
                         (db, id, ct) => new VisitDataRepository(db).GetByIdAsync(id, ct),
                         entity => entity.UpdateDetails(seed.ClientB.Id, seed.StatusB.Id, seed.DomainB.Id, "EUR", "RED visit", "test", DateTime.UtcNow, null, 10m, null, 29),
@@ -252,6 +258,7 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
                         entity => [entity.StatusDefinitionId, entity.StatusDomainId], [seed.StatusB.Id, seed.DomainB.Id]);
 
                     await AssertSubscriptionLifecycleAsync(connection, transaction, seed.Subscription.Id);
+                    await AssertRelationshipLifecyclesAsync(connection, transaction, seed);
                     await AssertTenantIsolationAsync(connection, transaction, seed, otherTenantId.Value);
 
                     await transaction.RollbackAsync();
@@ -338,7 +345,8 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         int id,
         Func<GeritDbContext, int, CancellationToken, Task<TEntity?>> read,
         Action<TEntity> change,
-        Func<TEntity, int[]> readKeys)
+        Func<TEntity, int[]> readKeys,
+        Action<GeritDbContext>? preserveExistingCatalogs = null)
         where TEntity : Entity
     {
         var savepoint = $"D{Guid.NewGuid():N}"[..32];
@@ -361,6 +369,7 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
                 writeContext.Set<TEntity>().Update(detached);
                 Assert.Contains(writeContext.ChangeTracker.Entries(), entry =>
                     !ReferenceEquals(entry.Entity, detached) && entry.State == EntityState.Modified);
+                preserveExistingCatalogs?.Invoke(writeContext);
                 await writeContext.SaveChangesAsync();
             }
 
@@ -411,32 +420,143 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         await SetTenantContextAsync(connection, otherTenantId, transaction);
         await using var db = CreateContext(connection, transaction);
         Assert.Null(await new VehicleDataRepository(db).GetByIdAsync(seed.VehicleA.Id, CancellationToken.None));
+        Assert.Null(await new VehicleDataRepository(db).GetByIdForUpdateAsync(seed.VehicleA.Id, CancellationToken.None));
         Assert.Null(await new EmployeeDataRepository(db).GetByIdAsync(seed.EmployeeA.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, CancellationToken.None));
         Assert.Null(await new ClientRepository(db).GetByIdAsync(seed.ClientA.Id, CancellationToken.None));
+        Assert.Null(await new ClientRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, CancellationToken.None));
         Assert.Null(await new VisitDataRepository(db).GetByIdAsync(seed.VisitA.Id, CancellationToken.None));
+        Assert.Null(await new VisitDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, CancellationToken.None));
         Assert.Null(await new VisitAddressDataRepository(db).GetByIdAsync(seed.VisitA.Id, seed.VisitAddress.Id, CancellationToken.None));
+        Assert.Null(await new VisitAddressDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, seed.VisitAddress.Id, CancellationToken.None));
         Assert.Null(await new VisitTeamDataRepository(db).GetByIdAsync(seed.VisitTeamA.Id, CancellationToken.None));
+        Assert.Null(await new VisitTeamDataRepository(db).GetByIdForUpdateAsync(seed.VisitTeamA.Id, CancellationToken.None));
         Assert.Null(await new VisitTeamEmployeeDataRepository(db).GetByIdAsync(seed.VisitTeamEmployee.Id, CancellationToken.None));
+        Assert.Null(await new VisitTeamEmployeeDataRepository(db).GetByIdForUpdateAsync(seed.VisitTeamEmployee.Id, CancellationToken.None));
         Assert.Null(await new VisitTeamEquipmentDataRepository(db).GetByIdAsync(seed.VisitTeamEquipment.Id, CancellationToken.None));
+        Assert.Null(await new VisitTeamEquipmentDataRepository(db).GetByIdForUpdateAsync(seed.VisitTeamEquipment.Id, CancellationToken.None));
         Assert.Null(await new VisitTeamVehicleDataRepository(db).GetByIdAsync(seed.VisitTeamVehicle.Id, CancellationToken.None));
+        Assert.Null(await new VisitTeamVehicleDataRepository(db).GetByIdForUpdateAsync(seed.VisitTeamVehicle.Id, CancellationToken.None));
         Assert.Null(await new ClientAddressRepository(db).GetByIdAsync(seed.ClientA.Id, seed.ClientAddress.Id, CancellationToken.None));
+        Assert.Null(await new ClientAddressRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, seed.ClientAddress.Id, CancellationToken.None));
         Assert.Null(await new EmployeeAddressDataRepository(db).GetByIdAsync(seed.EmployeeA.Id, seed.EmployeeAddress.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeAddressDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, seed.EmployeeAddress.Id, CancellationToken.None));
         Assert.Null(await new EmployeeTeamDataRepository(db).GetByIdAsync(seed.EmployeeA.Id, seed.EmployeeTeam.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeTeamDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, seed.EmployeeTeam.Id, CancellationToken.None));
         Assert.Null(await new TenantAddressesDataRepository(db).GetByIdAsync(seed.TenantAddress.TenantId, seed.TenantAddress.Id, CancellationToken.None));
+        Assert.Null(await new TenantAddressesDataRepository(db).GetByIdForUpdateAsync(seed.TenantAddress.TenantId, seed.TenantAddress.Id, CancellationToken.None));
         Assert.Null(await new SubscriptionDataRepository(db).GetByIdAsync(seed.Subscription.Id, CancellationToken.None));
+        Assert.Null(await new SubscriptionDataRepository(db).GetByIdForUpdateAsync(seed.Subscription.Id, CancellationToken.None));
+    }
+
+    private static async Task AssertRelationshipLifecyclesAsync(SqlConnection connection, SqlTransaction transaction, SeededData seed)
+    {
+        await AssertLifecycleAsync<VehicleEntity>(connection, transaction, seed.VehicleA.Id,
+            (db, id, ct) => new VehicleDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new VehicleDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<EmployeeEntity>(connection, transaction, seed.EmployeeA.Id,
+            (db, id, ct) => new EmployeeDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new EmployeeDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<ClientEntity>(connection, transaction, seed.ClientA.Id,
+            (db, id, ct) => new ClientRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new ClientRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitEntity>(connection, transaction, seed.VisitA.Id,
+            (db, id, ct) => new VisitDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new VisitDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitAddressesEntity>(connection, transaction, seed.VisitAddress.Id,
+            (db, id, ct) => new VisitAddressDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, id, ct),
+            (db, entity, ct) => new VisitAddressDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitTeamEntity>(connection, transaction, seed.VisitTeamA.Id,
+            (db, id, ct) => new VisitTeamDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new VisitTeamDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitTeamEmployeeEntity>(connection, transaction, seed.VisitTeamEmployee.Id,
+            (db, id, ct) => new VisitTeamEmployeeDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new VisitTeamEmployeeDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitTeamEquipmentEntity>(connection, transaction, seed.VisitTeamEquipment.Id,
+            (db, id, ct) => new VisitTeamEquipmentDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new VisitTeamEquipmentDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitTeamVehicleEntity>(connection, transaction, seed.VisitTeamVehicle.Id,
+            (db, id, ct) => new VisitTeamVehicleDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new VisitTeamVehicleDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<ClientAddressesEntity>(connection, transaction, seed.ClientAddress.Id,
+            (db, id, ct) => new ClientAddressRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, id, ct),
+            (db, entity, ct) => new ClientAddressRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<EmployeeAddressesEntity>(connection, transaction, seed.EmployeeAddress.Id,
+            (db, id, ct) => new EmployeeAddressDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, id, ct),
+            (db, entity, ct) => new EmployeeAddressDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<EmployeeTeamEntity>(connection, transaction, seed.EmployeeTeam.Id,
+            (db, id, ct) => new EmployeeTeamDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, id, ct),
+            (db, entity, ct) => new EmployeeTeamDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<TenantAddressesEntity>(connection, transaction, seed.TenantAddress.Id,
+            (db, id, ct) => new TenantAddressesDataRepository(db).GetByIdForUpdateAsync(seed.TenantAddress.TenantId, id, ct),
+            (db, entity, ct) => new TenantAddressesDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(), entity => entity.Activate(), entity => entity.Delete());
+        await AssertLifecycleAsync<SubscriptionEntity>(connection, transaction, seed.Subscription.Id,
+            (db, id, ct) => new SubscriptionDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new SubscriptionDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+    }
+
+    private static async Task AssertLifecycleAsync<TEntity>(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        int id,
+        Func<GeritDbContext, int, CancellationToken, Task<TEntity?>> readForUpdate,
+        Func<GeritDbContext, TEntity, CancellationToken, Task<bool>> update,
+        Action<TEntity> deactivate,
+        Action<TEntity> activate,
+        Action<TEntity> delete)
+        where TEntity : Entity
+    {
+        await PersistLifecycleStateAsync(active: false, deleted: false, readForUpdate, update, deactivate);
+        await PersistLifecycleStateAsync(active: true, deleted: false, readForUpdate, update, activate);
+        await PersistLifecycleStateAsync(active: false, deleted: true, readForUpdate, update, delete);
+
+        async Task PersistLifecycleStateAsync(bool active, bool deleted, Func<GeritDbContext, int, CancellationToken, Task<TEntity?>> load,
+            Func<GeritDbContext, TEntity, CancellationToken, Task<bool>> save, Action<TEntity> transition)
+        {
+            await using (var write = CreateContext(connection, transaction))
+            {
+                var entity = Assert.IsType<TEntity>(await load(write, id, CancellationToken.None));
+                transition(entity);
+                Assert.True(await save(write, entity, CancellationToken.None));
+            }
+
+            await using var verify = CreateContext(connection, transaction);
+            var persisted = await verify.Set<TEntity>().IgnoreQueryFilters().SingleAsync(entity => entity.Id == id);
+            Assert.Equal(active, (bool)typeof(TEntity).GetProperty("IsActive")!.GetValue(persisted)!);
+            Assert.Equal(deleted, (bool)typeof(TEntity).GetProperty("IsDeleted")!.GetValue(persisted)!);
+        }
     }
 
     private static async Task<SeededData> SeedAsync(SqlConnection connection, SqlTransaction transaction, int tenantId)
     {
         await using var db = CreateContext(connection, transaction);
-        var partyIds = await db.PartyTypes.AsNoTracking().OrderBy(x => x.Id).Select(x => x.Id).Take(2).ToArrayAsync();
-        var sourceIds = await db.AcquisitionSourceTypes.AsNoTracking().OrderBy(x => x.Id).Select(x => x.Id).Take(2).ToArrayAsync();
-        var addressIds = await db.AddressTypes.AsNoTracking().OrderBy(x => x.Id).Select(x => x.Id).Take(2).ToArrayAsync();
-        Assert.Equal(2, partyIds.Length);
-        Assert.Equal(2, sourceIds.Length);
-        Assert.Equal(2, addressIds.Length);
-
         var suffix = Guid.NewGuid().ToString("N");
+        var sourceA = new AcquisitionSourceTypeEntity($"REL_SQL_A_{suffix}", 17);
+        var sourceB = new AcquisitionSourceTypeEntity($"REL_SQL_B_{suffix}", 17);
+        var addressA = new AddressTypeEntity($"REL_SQL_A_{suffix}", 17);
+        var addressB = new AddressTypeEntity($"REL_SQL_B_{suffix}", 17);
+        db.AddRange(sourceA, sourceB, addressA, addressB);
+        await db.SaveChangesAsync();
+        // Clients has a domain constraint requiring the canonical PartyType IDs (1/2).
+        // Existing catalog rows are referenced but never mutated by this fixture.
+        var partyIds = new byte[] { 1, 2 };
+        var sourceIds = new[] { sourceA.Id, sourceB.Id };
+        var addressIds = new[] { addressA.Id, addressB.Id };
+
         var domainA = new StatusDomainEntity($"REL_SQL_A_{suffix}", 17);
         var domainB = new StatusDomainEntity($"REL_SQL_B_{suffix}", 17);
         db.StatusDomains.AddRange(domainA, domainB);
