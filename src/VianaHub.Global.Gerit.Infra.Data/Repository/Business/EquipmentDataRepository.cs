@@ -26,6 +26,13 @@ public class EquipmentDataRepository : IEquipmentDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<EquipmentEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<EquipmentEntity>()
+            .AsTracking()
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<EquipmentEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _context.Set<EquipmentEntity>()
@@ -94,7 +101,10 @@ public class EquipmentDataRepository : IEquipmentDataRepository
 
     public async Task<bool> UpdateAsync(EquipmentEntity entity, CancellationToken ct)
     {
-        _context.Set<EquipmentEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Equipment must be loaded for update before persistence.");
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }
