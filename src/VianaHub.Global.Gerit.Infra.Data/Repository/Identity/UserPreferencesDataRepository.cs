@@ -25,6 +25,15 @@ public class UserPreferencesDataRepository : IUserPreferencesDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<UserPreferencesEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<UserPreferencesEntity>()
+            .AsTracking()
+            .Include(x => x.Tenant)
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<UserPreferencesEntity?> GetByUserAsync(int tenantId, int userId, CancellationToken ct)
     {
         return await _context.Set<UserPreferencesEntity>()
@@ -130,7 +139,9 @@ public class UserPreferencesDataRepository : IUserPreferencesDataRepository
 
     public async Task<bool> UpdateAsync(UserPreferencesEntity entity, CancellationToken ct)
     {
-        _context.Set<UserPreferencesEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

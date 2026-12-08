@@ -36,6 +36,15 @@ public class ClientContactPersonRepository : IClientContactPersonDataRepository
             .FirstOrDefaultAsync(x => x.ClientId == clientId && x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<ClientContactPersonsEntity?> GetByIdForUpdateAsync(int clientId, int id, CancellationToken ct)
+    {
+        return await _context.ClientContactPersons
+            .AsTracking()
+            .AsSplitQuery()
+            .Include(x => x.Client)
+            .FirstOrDefaultAsync(x => x.ClientId == clientId && x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<ListPage<ClientContactPersonsEntity>> GetPagedAsync(int clientId, PagedFilter filter, CancellationToken ct)
     {
         var query = _context.ClientContactPersons
@@ -102,8 +111,9 @@ public class ClientContactPersonRepository : IClientContactPersonDataRepository
 
     public async Task<bool> UpdateAsync(ClientContactPersonsEntity entity, CancellationToken ct)
     {
-        _context.ClientContactPersons
-            .Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
 
         return await _context.SaveChangesAsync(ct) > 0;
     }

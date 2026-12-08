@@ -121,7 +121,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateDocumentTypeRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Update.ResourceNotFound"), 410);
@@ -134,7 +134,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Activate.ResourceNotFound"), 410);
@@ -147,7 +147,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Deactivate.ResourceNotFound"), 410);
@@ -160,7 +160,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Delete.ResourceNotFound"), 410);
@@ -173,7 +173,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<int> CreateTranslationAsync(int id, CreateDocumentTypeTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Translation.ResourceNotFound"), 410);
@@ -193,7 +193,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<bool> UpdateTranslationAsync(int id, int translationId, UpdateDocumentTypeTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Translation.ResourceNotFound"), 410);
@@ -213,7 +213,7 @@ public class DocumentTypeAppService : IDocumentTypeAppService
 
     public async Task<bool> DeleteTranslationAsync(int id, int translationId, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.DocumentType.Translation.ResourceNotFound"), 410);

@@ -7,6 +7,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Business;
 public interface IVisitAttachmentDataRepository
 {
     Task<VisitAttachmentsEntity?> GetByIdAsync(int visitId, int id, CancellationToken ct);
+    Task<VisitAttachmentsEntity?> GetByIdForUpdateAsync(int visitId, int id, CancellationToken ct);
     Task<VisitAttachmentsEntity?> GetByPublicIdAsync(Guid publicId, CancellationToken ct);
     Task<IEnumerable<VisitAttachmentsEntity>> GetAllAsync(int visitId, CancellationToken ct);
     Task<IEnumerable<VisitAttachmentsEntity>> GetByVisitIdAsync(int visitId, CancellationToken ct);

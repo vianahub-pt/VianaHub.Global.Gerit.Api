@@ -17,7 +17,7 @@ public sealed class GraphUpdateRiskSqlCollection;
 public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
 {
     [Fact]
-    public async Task DetachedUpdate_InMemoryOverwritesConcurrentTranslationChange()
+    public async Task Deactivate_PreservesConcurrentTranslationChange_InMemory()
     {
         var databaseName = $"GraphRisk-{Guid.NewGuid():N}";
         var options = new DbContextOptionsBuilder<GeritDbContext>()
@@ -46,10 +46,10 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
         await using (var updateContext = new GeritDbContext(updateOptions))
         {
             var repository = new PartyTypeDataRepository(updateContext);
-            var detached = await repository.GetByIdAsync(partyTypeId, CancellationToken.None);
+            var detached = await repository.GetByIdForUpdateAsync(partyTypeId, CancellationToken.None);
             Assert.NotNull(detached);
             Assert.Equal(originalName, Assert.Single(detached.Translations).Name);
-            Assert.Empty(updateContext.ChangeTracker.Entries());
+            Assert.Equal(EntityState.Unchanged, updateContext.Entry(detached).State);
 
             await using (var concurrentContext = new GeritDbContext(options))
             {
@@ -60,7 +60,7 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
 
             detached!.Deactivate(modifiedBy: 1);
             Assert.True(await repository.UpdateAsync(detached, CancellationToken.None));
-            Assert.True(trackerCapture.TranslationWasModifiedBeforeSave);
+            Assert.False(trackerCapture.TranslationWasModifiedBeforeSave);
         }
 
         await using var verifyContext = new GeritDbContext(options);
@@ -69,17 +69,17 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
             .Where(x => x.Id == translationId && x.PartyTypeId == partyTypeId)
             .Select(x => x.Name)
             .SingleAsync();
-        Assert.Equal(originalName, persistedName);
-        Assert.NotEqual(concurrentName, persistedName);
+        Assert.Equal(concurrentName, persistedName);
     }
 
     [SqlServerIntegrationFact]
-    public async Task DetachedUpdate_OverwritesConcurrentTranslationChangeAndUpdatesIncludedTranslation()
+    public async Task Deactivate_PreservesConcurrentTranslationChange_SqlServer()
     {
         var connectionString = Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")!;
         var builder = new SqlConnectionStringBuilder(connectionString);
         Assert.Contains("82.29.172.68", builder.DataSource, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("tgerit", builder.InitialCatalog);
+        long identityBeforeCreate;
 
         await using (var preflight = new SqlConnection(connectionString))
         {
@@ -87,6 +87,8 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
             await using var command = preflight.CreateCommand();
             command.CommandText = "SELECT DB_NAME()";
             Assert.Equal("tgerit", await command.ExecuteScalarAsync());
+            command.CommandText = "SELECT CONVERT(bigint, IDENT_CURRENT(N'dbo.PartyTypes'))";
+            identityBeforeCreate = Convert.ToInt64(await command.ExecuteScalarAsync());
         }
 
         var suffix = Guid.NewGuid().ToString("N");
@@ -100,9 +102,9 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
             .AddInterceptors(capture, trackerCapture)
             .Options;
 
+        byte partyTypeId = 0;
         try
         {
-            byte partyTypeId;
             int translationId;
             await using (var seedContext = new GeritDbContext(options))
             {
@@ -115,10 +117,10 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
 
             await using var updateContext = new GeritDbContext(options);
             var repository = new PartyTypeDataRepository(updateContext);
-            var detached = await repository.GetByIdAsync(partyTypeId, CancellationToken.None);
+            var detached = await repository.GetByIdForUpdateAsync(partyTypeId, CancellationToken.None);
             Assert.NotNull(detached);
             Assert.Equal(originalName, Assert.Single(detached.Translations).Name);
-            Assert.Empty(updateContext.ChangeTracker.Entries());
+            Assert.Equal(EntityState.Unchanged, updateContext.Entry(detached).State);
 
             await using (var concurrentWriter = new SqlConnection(connectionString))
             {
@@ -133,8 +135,8 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
 
             detached!.Deactivate(modifiedBy: 1);
             Assert.True(await repository.UpdateAsync(detached, CancellationToken.None));
-            Assert.True(trackerCapture.TranslationWasModifiedBeforeSave);
-            Assert.Contains(capture.Commands, sql => sql.Contains("UPDATE [dbo].[PartyTypeTranslations]", StringComparison.OrdinalIgnoreCase));
+            Assert.False(trackerCapture.TranslationWasModifiedBeforeSave);
+            Assert.DoesNotContain(capture.Commands, sql => sql.Contains("UPDATE [dbo].[PartyTypeTranslations]", StringComparison.OrdinalIgnoreCase));
 
             await using var verifyContext = new GeritDbContext(options);
             var persistedName = await verifyContext.PartyTypeTranslations
@@ -142,8 +144,7 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
                 .Where(x => x.Id == translationId && x.PartyTypeId == partyTypeId)
                 .Select(x => x.Name)
                 .SingleAsync();
-            Assert.Equal(originalName, persistedName);
-            Assert.NotEqual(concurrentName, persistedName);
+            Assert.Equal(concurrentName, persistedName);
         }
         finally
         {
@@ -155,6 +156,13 @@ public sealed class PartyTypeDetachedGraphSqlCharacterizationTests
             await command.ExecuteNonQueryAsync();
             command.CommandText = "SELECT COUNT(*) FROM dbo.PartyTypes WHERE Code = @code";
             Assert.Equal(0, Convert.ToInt32(await command.ExecuteScalarAsync()));
+            command.CommandText = "SELECT CONVERT(bigint, IDENT_CURRENT(N'dbo.PartyTypes'))";
+            var currentIdentity = Convert.ToInt64(await command.ExecuteScalarAsync());
+            if (partyTypeId != 0 && currentIdentity == partyTypeId)
+            {
+                command.CommandText = $"DBCC CHECKIDENT ('dbo.PartyTypes', RESEED, {identityBeforeCreate})";
+                await command.ExecuteNonQueryAsync();
+            }
         }
     }
 

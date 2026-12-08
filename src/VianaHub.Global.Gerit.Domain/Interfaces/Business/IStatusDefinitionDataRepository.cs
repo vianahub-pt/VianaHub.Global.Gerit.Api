@@ -8,6 +8,7 @@ public interface IStatusDefinitionDataRepository
 {
     Task<IEnumerable<StatusDefinitionEntity>> GetAllAsync(CancellationToken ct);
     Task<StatusDefinitionEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<StatusDefinitionEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<ListPage<StatusDefinitionEntity>> GetPagedAsync(PagedFilter filter, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);
     Task<bool> ExistsByCodeAndDomainAsync(int statusDomainId, string? code, CancellationToken ct);

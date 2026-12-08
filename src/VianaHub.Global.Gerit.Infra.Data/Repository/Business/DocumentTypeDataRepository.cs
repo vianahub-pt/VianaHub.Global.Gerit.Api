@@ -38,6 +38,14 @@ public class DocumentTypeDataRepository : IDocumentTypeDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<DocumentTypeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<DocumentTypeEntity>()
+            .AsTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<ListPage<DocumentTypeEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct)
     {
         var query = _context.Set<DocumentTypeEntity>()
@@ -99,7 +107,9 @@ public class DocumentTypeDataRepository : IDocumentTypeDataRepository
 
     public async Task<bool> UpdateAsync(DocumentTypeEntity entity, CancellationToken ct)
     {
-        _context.Set<DocumentTypeEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }
