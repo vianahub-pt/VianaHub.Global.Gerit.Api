@@ -148,28 +148,77 @@ public class PartyTypeIdSqlIntegrationTests
         }
     }
 
-    private sealed class SqlFixture : IAsyncDisposable
+    internal sealed class SqlFixture : IAsyncDisposable
     {
         private readonly string _database = $"Gerit_PartyTypeIdTest_{Guid.NewGuid():N}";
+        private readonly string _sourceConnectionString;
+        private readonly string _administrativeConnectionString;
         private readonly SchemaContext _schema;
+        private int? _databaseId;
+        private DateTime? _databaseCreatedAt;
+        private bool _preflightCompleted;
+        private bool _disposed;
+
+        public string DatabaseName => _database;
         public string ConnectionString { get; }
 
-        public SqlFixture()
+        public SqlFixture(string? sourceConnectionString = null)
         {
-            // Base efémera exclusiva deste teste; nunca usa o catálogo da aplicação.
-            var builder = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING"))
+            sourceConnectionString ??= Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")
+                ?? throw new InvalidOperationException("GERIT_RLS_TEST_CONNECTIONSTRING is required.");
+            var source = new SqlConnectionStringBuilder(sourceConnectionString);
+            if (!string.Equals(source.InitialCatalog, "tgerit", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("PartyType SQL fixture source must be the authorized tgerit catalog.");
+            _sourceConnectionString = source.ConnectionString;
+            if (string.Equals(_database, "master", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_database, "tgerit", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_database, "geritdb", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Generated PartyType SQL fixture name is reserved.");
+
+            // A base efémera é criada no servidor autorizado, sem alterar o catálogo de origem.
+            var builder = new SqlConnectionStringBuilder(source.ConnectionString)
             {
                 Encrypt = true,
                 InitialCatalog = _database,
                 Pooling = false
             };
             ConnectionString = builder.ConnectionString;
+            source.InitialCatalog = "master";
+            source.Pooling = false;
+            source.Encrypt = true;
+            _administrativeConnectionString = source.ConnectionString;
             _schema = new SchemaContext(new DbContextOptionsBuilder<SchemaContext>().UseSqlServer(ConnectionString).Options);
         }
 
         public async Task InitializeAsync()
         {
-            await _schema.Database.EnsureCreatedAsync();
+            await ValidateSourceCatalogAsync();
+            await PreflightTargetDatabaseAsync();
+            Exception? creationError = null;
+            try
+            {
+                await _schema.Database.EnsureCreatedAsync();
+            }
+            catch (Exception exception)
+            {
+                creationError = exception;
+            }
+
+            try
+            {
+                await CaptureDatabaseIdentityAsync();
+            }
+            catch (Exception identityError)
+            {
+                if (creationError is not null)
+                    throw new InvalidOperationException("PartyType test database creation failed and its ownership identity could not be verified.", new AggregateException(creationError, identityError));
+                throw;
+            }
+
+            if (creationError is not null)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(creationError).Throw();
+
+            await ValidateCreatedDatabaseAsync();
             // Seeds somente na base isolada; a criação positiva usa o repository real.
             await _schema.Database.ExecuteSqlRawAsync("""
                 SET IDENTITY_INSERT dbo.PartyTypes ON;
@@ -186,27 +235,136 @@ public class PartyTypeIdSqlIntegrationTests
 
         public async ValueTask DisposeAsync()
         {
-            // Validar o catálogo antes de eliminar exclusivamente a base gerada pelo teste.
-            Assert.StartsWith("Gerit_PartyTypeIdTest_", _database);
-            Assert.Equal(_database, new SqlConnectionStringBuilder(ConnectionString).InitialCatalog);
+            if (_disposed)
+                return;
+            _disposed = true;
             await _schema.DisposeAsync();
-            // EnsureDeleted limpa todos os pools SQL e interfere nos testes RLS de reutilização de sessão.
-            // Com Pooling=false, basta remover a base própria por conexão administrativa independente.
-            var builder = new SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = "master", Encrypt = true };
-            await using var connection = new SqlConnection(builder.ConnectionString);
+            if (!_preflightCompleted)
+                return;
+
+            await using var connection = new SqlConnection(_administrativeConnectionString);
+            await connection.OpenAsync();
+            await using var identityCommand = connection.CreateCommand();
+            identityCommand.CommandText = "SELECT database_id, create_date FROM sys.databases WHERE name = @database;";
+            identityCommand.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
+            await using var reader = await identityCommand.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+                return;
+
+            if (_databaseId is null || _databaseCreatedAt is null
+                || reader.GetInt32(0) != _databaseId.Value
+                || reader.GetDateTime(1) != _databaseCreatedAt.Value)
+                throw new InvalidOperationException("PartyType test database ownership/identity could not be proven; refusing to drop it.");
+            await reader.CloseAsync();
+
+            await using var dropCommand = connection.CreateCommand();
+            dropCommand.CommandText = """
+                IF DB_ID(@database) IS NULL
+                    RETURN;
+                IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = @database AND database_id = @databaseId AND create_date = @createdAt)
+                    THROW 51000, 'PartyType test database identity changed; refusing to drop it.', 1;
+                DECLARE @sql nvarchar(max) = N'DROP DATABASE ' + QUOTENAME(@database);
+                EXEC sys.sp_executesql @sql;
+                IF DB_ID(@database) IS NOT NULL
+                    THROW 51001, 'PartyType test database cleanup did not complete.', 1;
+                """;
+            dropCommand.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
+            dropCommand.Parameters.Add("@databaseId", System.Data.SqlDbType.Int).Value = _databaseId.Value;
+            dropCommand.Parameters.Add("@createdAt", System.Data.SqlDbType.DateTime).Value = _databaseCreatedAt.Value;
+            await dropCommand.ExecuteNonQueryAsync();
+        }
+
+        private async Task PreflightTargetDatabaseAsync()
+        {
+            Assert.StartsWith("Gerit_PartyTypeIdTest_", _database, StringComparison.Ordinal);
+            Assert.Equal(_database, new SqlConnectionStringBuilder(ConnectionString).InitialCatalog);
+            Assert.False(new SqlConnectionStringBuilder(ConnectionString).Pooling);
+
+            await using var connection = new SqlConnection(_administrativeConnectionString);
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = """
-                IF @database NOT LIKE N'Gerit[_]PartyTypeIdTest[_]%'
-                    THROW 51000, 'Unexpected integration test database.', 1;
-                IF DB_ID(@database) IS NOT NULL
-                BEGIN
-                    DECLARE @sql nvarchar(max) = N'DROP DATABASE ' + QUOTENAME(@database);
-                    EXEC sys.sp_executesql @sql;
-                END;
+                SELECT DB_NAME(), DB_ID(@database), IS_SRVROLEMEMBER(N'dbcreator'),
+                       HAS_PERMS_BY_NAME(NULL, N'SERVER', N'CREATE ANY DATABASE'),
+                       HAS_PERMS_BY_NAME(NULL, N'SERVER', N'ALTER ANY DATABASE'),
+                       HAS_PERMS_BY_NAME(NULL, N'SERVER', N'CONTROL SERVER');
                 """;
             command.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
-            await command.ExecuteNonQueryAsync();
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal("master", reader.GetString(0));
+            Assert.True(reader.IsDBNull(1), "Generated PartyType test database already exists; it will not be reused or deleted.");
+            var dbCreator = reader.IsDBNull(2) ? 0 : reader.GetInt32(2);
+            var canCreate = dbCreator == 1 || HasPermission(reader, 3) || HasPermission(reader, 4) || HasPermission(reader, 5);
+            var canDrop = dbCreator == 1 || HasPermission(reader, 4) || HasPermission(reader, 5);
+            Assert.True(canCreate && canDrop, "SQL login lacks the existing permission required to create and drop its uniquely named test database.");
+            await reader.CloseAsync();
+            _preflightCompleted = true;
+        }
+
+        private async Task ValidateSourceCatalogAsync()
+        {
+            await using var connection = new SqlConnection(_sourceConnectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT DB_NAME();";
+            if (!string.Equals(Convert.ToString(await command.ExecuteScalarAsync()), "tgerit", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("PartyType SQL fixture connection did not resolve to the authorized tgerit catalog.");
+        }
+
+        private async Task CaptureDatabaseIdentityAsync()
+        {
+            await using var connection = new SqlConnection(_administrativeConnectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT database_id, create_date FROM sys.databases WHERE name = @database;";
+            command.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
+            await using var reader = await command.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+                throw new InvalidOperationException("Generated PartyType test database was not found after EnsureCreated.");
+            _databaseId = reader.GetInt32(0);
+            _databaseCreatedAt = reader.GetDateTime(1);
+            if (await reader.ReadAsync())
+                throw new InvalidOperationException("Generated PartyType test database name is not unique.");
+        }
+
+        private async Task ValidateCreatedDatabaseAsync()
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT DB_NAME(), DB_ID(),
+                       (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')),
+                       OBJECT_ID(N'dbo.PartyTypes'), OBJECT_ID(N'dbo.PartyTypeTranslations');
+                """;
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(_database, reader.GetString(0));
+            Assert.Equal(_databaseId, Convert.ToInt32(reader.GetValue(1)));
+            Assert.Equal(2, reader.GetInt32(2));
+            Assert.False(reader.IsDBNull(3));
+            Assert.False(reader.IsDBNull(4));
+        }
+
+        private static bool HasPermission(System.Data.Common.DbDataReader reader, int ordinal) =>
+            !reader.IsDBNull(ordinal) && Convert.ToInt32(reader.GetValue(ordinal)) == 1;
+
+        public static async Task AssertDatabaseDoesNotExistAsync(string sourceConnectionString, string databaseName)
+        {
+            Assert.StartsWith("Gerit_PartyTypeIdTest_", databaseName, StringComparison.Ordinal);
+            var builder = new SqlConnectionStringBuilder(sourceConnectionString)
+            {
+                InitialCatalog = "master",
+                Pooling = false,
+                Encrypt = true
+            };
+            await using var connection = new SqlConnection(builder.ConnectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT DB_ID(@database);";
+            command.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = databaseName;
+            Assert.Equal(DBNull.Value, await command.ExecuteScalarAsync());
         }
     }
 }

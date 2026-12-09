@@ -16,14 +16,15 @@ namespace VianaHub.Global.Gerit.Tests.GraphUpdateRisk;
 [Collection("Graph update risk SQL")]
 public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
 {
-    private const string PartyTypeFixtureCode = "__GERIT_GRAPH_RISK_PARTYTYPE_FIXTURE_V1__";
-    private const string PartyTypeFixtureLock = "Gerit.Tests.GraphUpdateRisk.PartyTypeFixture.v1";
-    private const int PartyTypeFixtureCreatedBy = 1;
-    private const string PartyTypeFixtureOwner = "__GERIT_GRAPH_RISK_PARTYTYPE_OWNER_V1__";
-
     public static IEnumerable<object[]> Catalogs => CatalogCases.All.Select(catalog => new object[] { catalog });
+    public static IEnumerable<object[]> SqlCatalogs => CatalogCases.All
+        .Where(catalog => catalog.Name != "PartyType")
+        .Select(catalog => new object[] { catalog });
     public static IEnumerable<object[]> CatalogsWithRemovableTranslations => CatalogCases.All
         .Where(catalog => catalog.RemoveTranslation is not null)
+        .Select(catalog => new object[] { catalog });
+    public static IEnumerable<object[]> SqlCatalogsWithRemovableTranslations => CatalogCases.All
+        .Where(catalog => catalog.Name != "PartyType" && catalog.RemoveTranslation is not null)
         .Select(catalog => new object[] { catalog });
 
     [Theory]
@@ -37,15 +38,15 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
     }
 
     [SqlServerIntegrationTheory]
-    [MemberData(nameof(Catalogs))]
+    [MemberData(nameof(SqlCatalogs))]
     public async Task SqlServerLifecycleUpdatePreservesConcurrentTranslation(CatalogCase catalog)
     {
         var connectionString = await GetValidatedSqlConnectionStringAsync();
-        await RunWithCatalogFixtureAsync(catalog, connectionString, async () =>
+        await RunWithCatalogFixtureAsync(catalog, connectionString, async scopedConnectionString =>
         {
-            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
+            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
             await CharacterizeAsync(catalog, options, interceptors => new DbContextOptionsBuilder<GeritDbContext>()
-                .UseSqlServer(connectionString).AddInterceptors(interceptors).Options, connectionString);
+                .UseSqlServer(scopedConnectionString).AddInterceptors(interceptors).Options, scopedConnectionString);
         });
     }
 
@@ -63,15 +64,15 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
     }
 
     [SqlServerIntegrationTheory]
-    [MemberData(nameof(Catalogs))]
+    [MemberData(nameof(SqlCatalogs))]
     public async Task SqlServerTrackedTranslationUpdate_PersistsIntendedLocaleAndPreservesOthers(CatalogCase catalog)
     {
         var connectionString = await GetValidatedSqlConnectionStringAsync();
-        await RunWithCatalogFixtureAsync(catalog, connectionString, async () =>
+        await RunWithCatalogFixtureAsync(catalog, connectionString, async scopedConnectionString =>
         {
-            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
+            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
             await AssertTranslationMutationAsync(catalog, options, interceptors => new DbContextOptionsBuilder<GeritDbContext>()
-                .UseSqlServer(connectionString).AddInterceptors(interceptors).Options, connectionString);
+                .UseSqlServer(scopedConnectionString).AddInterceptors(interceptors).Options, scopedConnectionString);
         });
     }
 
@@ -86,94 +87,97 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
     }
 
     [SqlServerIntegrationTheory]
-    [MemberData(nameof(CatalogsWithRemovableTranslations))]
+    [MemberData(nameof(SqlCatalogsWithRemovableTranslations))]
     public async Task SqlServerTrackedTranslationRemoval_RemovesOnlyRequestedLocale(CatalogCase catalog)
     {
         var connectionString = await GetValidatedSqlConnectionStringAsync();
-        await RunWithCatalogFixtureAsync(catalog, connectionString, async () =>
+        await RunWithCatalogFixtureAsync(catalog, connectionString, async scopedConnectionString =>
         {
-            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
+            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
             await AssertTranslationRemovalAsync(catalog, options, interceptors => new DbContextOptionsBuilder<GeritDbContext>()
-                .UseSqlServer(connectionString).AddInterceptors(interceptors).Options, connectionString);
+                .UseSqlServer(scopedConnectionString).AddInterceptors(interceptors).Options, scopedConnectionString);
         });
     }
 
     [SqlServerIntegrationFact]
-    public async Task SqlServerPartyTypeFixtureCleanup_RestoresOwnedHiddenRowAfterPartialFailure()
+    public async Task SqlServerPartyType_LifecycleUsesRealRepositoryAndPreservesConcurrentTranslation()
     {
         var connectionString = await GetValidatedSqlConnectionStringAsync();
-        PartyTypeFixtureSnapshot? beforeFailure = null;
+        var catalog = CatalogCases.All.Single(item => item.Name == "PartyType");
+        await RunWithCatalogFixtureAsync(catalog, connectionString, async scopedConnectionString =>
+        {
+            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
+            await CharacterizeAsync(catalog, options, interceptors => new DbContextOptionsBuilder<GeritDbContext>()
+                .UseSqlServer(scopedConnectionString).AddInterceptors(interceptors).Options, scopedConnectionString);
+        });
+    }
+
+    [SqlServerIntegrationFact]
+    public async Task SqlServerPartyType_TrackedTranslationUpdatePersistsOnlyIntendedChanges()
+    {
+        var connectionString = await GetValidatedSqlConnectionStringAsync();
+        var catalog = CatalogCases.All.Single(item => item.Name == "PartyType");
+        await RunWithCatalogFixtureAsync(catalog, connectionString, async scopedConnectionString =>
+        {
+            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
+            await AssertTranslationMutationAsync(catalog, options, interceptors => new DbContextOptionsBuilder<GeritDbContext>()
+                .UseSqlServer(scopedConnectionString).AddInterceptors(interceptors).Options, scopedConnectionString);
+        });
+    }
+
+    [SqlServerIntegrationFact]
+    public async Task SqlServerPartyType_TrackedTranslationRemovalIsSelective()
+    {
+        var connectionString = await GetValidatedSqlConnectionStringAsync();
+        var catalog = CatalogCases.All.Single(item => item.Name == "PartyType");
+        await RunWithCatalogFixtureAsync(catalog, connectionString, async scopedConnectionString =>
+        {
+            var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
+            await AssertTranslationRemovalAsync(catalog, options, interceptors => new DbContextOptionsBuilder<GeritDbContext>()
+                .UseSqlServer(scopedConnectionString).AddInterceptors(interceptors).Options, scopedConnectionString);
+        });
+    }
+
+    [SqlServerIntegrationFact]
+    public async Task SqlServerPartyTypeEphemeralDatabase_IsolatedAndDroppedAfterControlledFailure()
+    {
+        var connectionString = await GetValidatedSqlConnectionStringAsync();
+        string? databaseName = null;
 
         var error = await Record.ExceptionAsync(() => RunWithCatalogFixtureAsync(
             CatalogCases.All.Single(catalog => catalog.Name == "PartyType"),
             connectionString,
-            async () =>
+            async scopedConnectionString =>
             {
-                beforeFailure = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-                await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, beforeFailure.Id);
-
-                var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
+                databaseName = new SqlConnectionStringBuilder(scopedConnectionString).InitialCatalog;
+                Assert.NotEqual("tgerit", databaseName);
+                Assert.NotEqual("geritdb", databaseName);
+                Assert.StartsWith("Gerit_PartyTypeIdTest_", databaseName, StringComparison.Ordinal);
+                var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(scopedConnectionString).Options;
                 await using var context = new GeritDbContext(options);
-                var fixture = await context.PartyTypes.IgnoreQueryFilters()
-                    .Include(entity => entity.Translations)
-                    .SingleAsync(entity => entity.Id == beforeFailure.Id);
-                fixture.Activate(PartyTypeFixtureCreatedBy);
-                var failureSuffix = Guid.NewGuid().ToString("N");
-                var failureName = $"Graph Risk Original partial failure {failureSuffix}";
-                await using (var mutationContext = new GeritDbContext(options))
-                {
-                    mutationContext.PartyTypeTranslations.AddRange(
-                        new PartyTypeTranslationsEntity(fixture.Id, "en-US", failureName, PartyTypeFixtureOwner),
-                        new PartyTypeTranslationsEntity(fixture.Id, "pt-BR", $"{failureName} pt-BR", PartyTypeFixtureOwner),
-                        new PartyTypeTranslationsEntity(fixture.Id, "pt-PT", $"{failureName} pt-PT", PartyTypeFixtureOwner));
-                    await mutationContext.SaveChangesAsync();
-                    var translation = await mutationContext.PartyTypeTranslations
-                        .SingleAsync(item => item.PartyTypeId == fixture.Id && item.LanguageCode == "en-US");
-                    translation.Update($"Graph Risk Partial Failure {failureSuffix}", PartyTypeFixtureOwner);
-                    await mutationContext.SaveChangesAsync();
-                }
-                await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, fixture.Id);
+                var suffix = Guid.NewGuid().ToString("N");
+                var entity = new PartyTypeEntity($"GRF_{suffix}", 1);
+                entity.Translations.Add(new(0, "en-US", $"Graph Risk failure {suffix}", "test"));
+                entity.Translations.Add(new(0, "pt-PT", $"Graph Risk failure pt-PT {suffix}", "test"));
+                var repository = new PartyTypeDataRepository(context);
+                Assert.True(await repository.AddAsync(entity, default));
+                var loaded = await repository.GetByIdForUpdateAsync(entity.Id, default);
+                Assert.NotNull(loaded);
+                loaded!.Deactivate(1);
+                Assert.True(await repository.UpdateAsync(loaded, default));
+                loaded.Activate(1);
+                Assert.True(await repository.UpdateAsync(loaded, default));
 
-                // Simulate failure after fixture mutation but before a caller assigns its entity ID.
-                throw new PartyTypeFixtureControlledFailureException();
+                // A falha após escritas reais deve descartar a base efémera sem depender do ID da entidade.
+                throw new PartyTypeEphemeralCleanupControlledFailureException();
             }));
 
-        Assert.True(error is PartyTypeFixtureControlledFailureException, error?.ToString());
-        Assert.NotNull(beforeFailure);
-
-        var afterFailure = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-        Assert.Equal(beforeFailure.Id, afterFailure.Id);
-        Assert.Equal(beforeFailure.CreatedAt, afterFailure.CreatedAt);
-        Assert.Equal(beforeFailure.CreatedBy, afterFailure.CreatedBy);
-        Assert.False(afterFailure.IsActive);
-        Assert.True(afterFailure.IsDeleted);
-        Assert.Null(afterFailure.ModifiedBy);
-        Assert.Null(afterFailure.ModifiedAt);
-        AssertPartyTypeFixtureTranslationsRestored(afterFailure.Translations);
-        await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, afterFailure.Id);
-
-        await using (var fixtureLock = await AcquirePartyTypeFixtureLockAsync(
-                         CatalogCases.All.Single(catalog => catalog.Name == "PartyType"), connectionString))
-        {
-            Assert.NotNull(fixtureLock);
-        }
-
-        await RunWithCatalogFixtureAsync(
-            CatalogCases.All.Single(catalog => catalog.Name == "PartyType"),
-            connectionString,
-            async () =>
-            {
-                var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
-                await CharacterizeAsync(CatalogCases.All.Single(catalog => catalog.Name == "PartyType"), options,
-                    interceptors => new DbContextOptionsBuilder<GeritDbContext>()
-                        .UseSqlServer(connectionString).AddInterceptors(interceptors).Options, connectionString);
-            });
-
-        var afterNormalRun = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-        Assert.Equal(afterFailure.Id, afterNormalRun.Id);
-        AssertPartyTypeFixtureTranslationsRestored(afterNormalRun.Translations);
-        await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, afterNormalRun.Id);
+        Assert.True(error is PartyTypeEphemeralCleanupControlledFailureException, error?.ToString());
+        Assert.NotNull(databaseName);
+        await PartyTypeIdSqlIntegrationTests.SqlFixture.AssertDatabaseDoesNotExistAsync(connectionString, databaseName!);
     }
+
+    private sealed class PartyTypeEphemeralCleanupControlledFailureException : Exception;
 
     private static async Task AssertTranslationMutationAsync(
         CatalogCase catalog,
@@ -182,7 +186,7 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         string? sqlConnectionString)
     {
         var suffix = Guid.NewGuid().ToString("N");
-        var code = catalog.ReusableFixtureCode ?? $"GR-{suffix}";
+        var code = $"GR-{suffix}";
         var originalName = $"Graph Risk Original {suffix}";
         var updatedPortugueseName = $"Graph Risk updated pt-PT {suffix}";
         var spanishName = $"Graph Risk Spanish {suffix}";
@@ -247,7 +251,7 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         string? sqlConnectionString)
     {
         var suffix = Guid.NewGuid().ToString("N");
-        var code = catalog.ReusableFixtureCode ?? $"GR-REMOVE-{suffix}";
+        var code = $"GR-REMOVE-{suffix}";
         var originalName = $"Graph Risk Original {suffix}";
         var id = 0;
         try
@@ -305,7 +309,7 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         string? sqlConnectionString)
     {
         var suffix = Guid.NewGuid().ToString("N");
-        var code = catalog.ReusableFixtureCode ?? $"GR-{suffix}";
+        var code = $"GR-{suffix}";
         var originalName = $"Graph Risk Original {suffix}";
         var concurrentName = $"Graph Risk Concurrent {suffix}";
         var options = seedOptions;
@@ -346,13 +350,10 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
             if (sqlConnectionString is not null)
                 Assert.DoesNotContain(commandCapture.Commands, command => command.Contains(catalog.TranslationUpdateSql, StringComparison.OrdinalIgnoreCase));
 
-            if (catalog.Name != "PartyType")
-            {
-                catalog.Activate(detached!);
-                Assert.True(await catalog.UpdateAsync(repository, detached!));
-                Assert.True(saveCapture.RootWasModified);
-                Assert.False(saveCapture.AnyTranslationWasModified);
-            }
+            catalog.Activate(detached!);
+            Assert.True(await catalog.UpdateAsync(repository, detached!));
+            Assert.True(saveCapture.RootWasModified);
+            Assert.False(saveCapture.AnyTranslationWasModified);
 
             catalog.Delete(detached!);
             Assert.True(await catalog.UpdateAsync(repository, detached!));
@@ -407,7 +408,8 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         public required Func<GeritDbContext, int, string, Task> UpdateTranslationAsync { get; init; }
         public required Func<GeritDbContext, int, Task<string?>> ReadTranslationNameAsync { get; init; }
         public required Func<string, int, string, Task> DeleteOwnedFixtureAsync { get; init; }
-        public string? ReusableFixtureCode { get; init; }
+
+        public override string ToString() => Name;
     }
 
     private static class CatalogCases
@@ -524,34 +526,12 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         private static CatalogCase PartyType() => new()
         {
             Name = "PartyType",
-            ReusableFixtureCode = PartyTypeFixtureCode,
             TranslationUpdateSql = "UPDATE [dbo].[PartyTypeTranslations]",
             TranslationInsertSql = "INSERT INTO [dbo].[PartyTypeTranslations]",
             TranslationDeleteSql = "DELETE FROM [dbo].[PartyTypeTranslations]",
             RootUpdateSql = "UPDATE [dbo].[PartyTypes]",
             CreateAsync = async (db, code, name) =>
             {
-                if (db.Database.IsSqlServer())
-                {
-                    var reusable = await db.PartyTypes.IgnoreQueryFilters()
-                        .Include(x => x.Translations)
-                        .SingleAsync(x => x.Code == PartyTypeFixtureCode);
-                    if (reusable.Translations.Count == 0)
-                    {
-                        reusable.Translations.Add(new(reusable.Id, "en-US", name, PartyTypeFixtureOwner));
-                        reusable.Translations.Add(new(reusable.Id, "pt-BR", $"{name} pt-BR", PartyTypeFixtureOwner));
-                        reusable.Translations.Add(new(reusable.Id, "pt-PT", $"{name} pt-PT", PartyTypeFixtureOwner));
-                    }
-                    else
-                    {
-                        reusable.Translations.Single(x => x.LanguageCode == "en-US").Update(name, PartyTypeFixtureOwner);
-                        reusable.Translations.Single(x => x.LanguageCode == "pt-BR").Update($"{name} pt-BR", PartyTypeFixtureOwner);
-                        reusable.Translations.Single(x => x.LanguageCode == "pt-PT").Update($"{name} pt-PT", PartyTypeFixtureOwner);
-                    }
-                    await db.SaveChangesAsync();
-                    return reusable;
-                }
-
                 var entity = new PartyTypeEntity(code, 1);
                 entity.Translations.Add(new(0, "en-US", name, "fixture"));
                 entity.Translations.Add(new(0, "pt-BR", $"{name} pt-BR", "fixture"));
@@ -562,27 +542,21 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
             Id = e => ((PartyTypeEntity)e).Id,
             TranslationId = e => ((PartyTypeEntity)e).Translations.Single(x => x.LanguageCode == "en-US").Id,
             TranslationName = e => ((PartyTypeEntity)e).Translations.Single(x => x.LanguageCode == "en-US").Name,
-            Repository = db => db,
-            ReadForUpdateAsync = async (r, id) =>
-            {
-                var context = (GeritDbContext)r;
-                return await context.PartyTypes.IgnoreQueryFilters().AsTracking()
-                    .Include(entity => entity.Translations)
-                    .SingleOrDefaultAsync(entity => entity.Id == checked((byte)id));
-            },
+            Repository = db => new PartyTypeDataRepository((GeritDbContext)db),
+            ReadForUpdateAsync = async (r, id) => await ((PartyTypeDataRepository)r).GetByIdForUpdateAsync(checked((byte)id), default),
             ReadEntityIncludingDeletedAsync = async (db, id) => await db.PartyTypes.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id),
             ReadTranslationsAsync = async (db, id) => await db.PartyTypeTranslations.AsNoTracking().Where(x => x.PartyTypeId == id).ToDictionaryAsync(x => x.LanguageCode!, x => x.Name),
-            AddTranslation = (entity, language, name) => ((PartyTypeEntity)entity).Translations.Add(new(((PartyTypeEntity)entity).Id, language, name, PartyTypeFixtureOwner)),
+            AddTranslation = (entity, language, name) => ((PartyTypeEntity)entity).Translations.Add(new(((PartyTypeEntity)entity).Id, language, name, "fixture")),
             Activate = e => ((PartyTypeEntity)e).Activate(1),
             Deactivate = e => ((PartyTypeEntity)e).Deactivate(1),
             Delete = e => ((PartyTypeEntity)e).Delete(1),
-            UpdateTranslations = (e, name, _) => ((PartyTypeEntity)e).Translations.Single(x => x.LanguageCode == "pt-PT").Update(name, "__GERIT_GRAPH_RISK_PARTYTYPE_OWNER_V1__"),
+            UpdateTranslations = (e, name, _) => ((PartyTypeEntity)e).Translations.Single(x => x.LanguageCode == "pt-PT").Update(name, "updated fixture"),
             TranslationToRemove = e => ((PartyTypeEntity)e).Translations.Single(x => x.LanguageCode == "pt-BR"),
             RemoveTranslation = e => ((PartyTypeEntity)e).Translations.Remove(((PartyTypeEntity)e).Translations.Single(x => x.LanguageCode == "pt-BR")),
-            UpdateAsync = async (r, e) => await new PartyTypeDataRepository((GeritDbContext)r).UpdateAsync((PartyTypeEntity)e, default),
-            UpdateTranslationAsync = async (db, id, name) => { var e = await db.PartyTypeTranslations.SingleAsync(x => x.Id == id); e.Update(name, "__GERIT_GRAPH_RISK_PARTYTYPE_OWNER_V1__"); await db.SaveChangesAsync(); },
+            UpdateAsync = async (r, e) => await ((PartyTypeDataRepository)r).UpdateAsync((PartyTypeEntity)e, default),
+            UpdateTranslationAsync = async (db, id, name) => { var e = await db.PartyTypeTranslations.SingleAsync(x => x.Id == id); e.Update(name, "concurrent fixture update"); await db.SaveChangesAsync(); },
             ReadTranslationNameAsync = async (db, id) => await db.PartyTypeTranslations.AsNoTracking().Where(x => x.Id == id).Select(x => x.Name).SingleAsync(),
-            DeleteOwnedFixtureAsync = (cs, id, code) => ResetPartyTypeFixtureAsync(cs, id, code)
+            DeleteOwnedFixtureAsync = async (cs, id, code) => await DeleteAsync(cs, "PartyTypeTranslations", "PartyTypeId", "PartyTypes", id, code)
         };
 
         private static CatalogCase StatusDomain() => new()
@@ -684,326 +658,17 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         return connectionString;
     }
 
-    private static async Task RunWithCatalogFixtureAsync(CatalogCase catalog, string connectionString, Func<Task> action)
+    private static async Task RunWithCatalogFixtureAsync(CatalogCase catalog, string connectionString, Func<string, Task> action)
     {
         if (catalog.Name != "PartyType")
         {
-            await action();
+            await action(connectionString);
             return;
         }
 
-        var fixtureLock = await AcquirePartyTypeFixtureLockAsync(catalog, connectionString)
-            ?? throw new InvalidOperationException("The PartyType SQL fixture lock was not acquired.");
-        try
-        {
-            await PreparePartyTypeFixtureAsync(connectionString);
-            var snapshot = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-            await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, snapshot.Id);
-            await action();
-        }
-        finally
-        {
-            try
-            {
-                await RestorePartyTypeFixtureIfOwnedAsync(connectionString);
-            }
-            finally
-            {
-                // Restoration is completed and asserted before releasing the session-owned lock.
-                await fixtureLock.DisposeAsync();
-            }
-        }
-    }
-
-    private static async Task RestorePartyTypeFixtureIfOwnedAsync(string connectionString)
-    {
-        await using var connection = new SqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT COUNT(*)
-            FROM dbo.PartyTypes root
-            WHERE root.Code = @code
-              AND root.CreatedBy = @createdBy
-              AND (SELECT COUNT(*) FROM dbo.PartyTypeTranslations translation
-                   WHERE translation.PartyTypeId = root.Id
-                     AND translation.Description = @owner
-                     AND translation.LanguageCode IN (N'en-US', N'pt-BR', N'pt-PT')) BETWEEN 0 AND 3
-              AND NOT EXISTS (SELECT 1 FROM dbo.PartyTypeTranslations translation
-                              WHERE translation.PartyTypeId = root.Id
-                                AND (translation.Description IS NULL OR translation.LanguageCode IS NULL
-                                  OR NOT ((translation.Description = @owner
-                                           AND translation.LanguageCode IN (N'en-US', N'pt-BR', N'pt-PT', N'es-ES'))
-                                       OR (translation.LanguageCode = N'es-ES'
-                                           AND translation.Description = N'fixture'
-                                           AND translation.Name LIKE N'Graph Risk Spanish %'))));
-            """;
-        command.Parameters.AddWithValue("@code", PartyTypeFixtureCode);
-        command.Parameters.Add("@createdBy", SqlDbType.Int).Value = PartyTypeFixtureCreatedBy;
-        command.Parameters.AddWithValue("@owner", PartyTypeFixtureOwner);
-        var ownedCount = Convert.ToInt32(await command.ExecuteScalarAsync());
-
-        command.Parameters.Clear();
-        command.CommandText = """
-            SELECT COUNT(*),
-                   (SELECT COUNT(*) FROM dbo.PartyTypeTranslations translation
-                    JOIN dbo.PartyTypes parent ON parent.Id = translation.PartyTypeId WHERE parent.Code = @code),
-                   (SELECT COUNT(*) FROM dbo.PartyTypeTranslations translation
-                    JOIN dbo.PartyTypes parent ON parent.Id = translation.PartyTypeId
-                    WHERE parent.Code = @code AND translation.Description = @owner),
-                   (SELECT COUNT(*) FROM dbo.PartyTypes WHERE Code = @code AND CreatedBy = @createdBy)
-            FROM dbo.PartyTypes WHERE Code = @code;
-            """;
-        command.Parameters.AddWithValue("@code", PartyTypeFixtureCode);
-        command.Parameters.AddWithValue("@owner", PartyTypeFixtureOwner);
-        command.Parameters.Add("@createdBy", SqlDbType.Int).Value = PartyTypeFixtureCreatedBy;
-        await using var ownershipReader = await command.ExecuteReaderAsync();
-        Assert.True(await ownershipReader.ReadAsync());
-        var fixtureMetrics = $"rows={ownershipReader.GetInt32(0)},translations={ownershipReader.GetInt32(1)},ownerMarkers={ownershipReader.GetInt32(2)},ownedParents={ownershipReader.GetInt32(3)}";
-        await ownershipReader.CloseAsync();
-
-        command.Parameters.Clear();
-        command.CommandText = "SELECT COUNT(*) FROM dbo.PartyTypes WHERE Code = @code;";
-        command.Parameters.AddWithValue("@code", PartyTypeFixtureCode);
-        var rowCount = Convert.ToInt32(await command.ExecuteScalarAsync());
-        if (rowCount == 0)
-            return;
-        if (rowCount != 1 || ownedCount != 1)
-            throw new InvalidOperationException($"PartyType fixture ownership could not be proven (rows={rowCount}, owned={ownedCount}, {fixtureMetrics}); cleanup made no changes.");
-
-        await ResetPartyTypeFixtureAsync(connectionString, id: null, PartyTypeFixtureCode);
-        var restored = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-        Assert.False(restored.IsActive);
-        Assert.True(restored.IsDeleted);
-        Assert.Null(restored.ModifiedBy);
-        Assert.Null(restored.ModifiedAt);
-        AssertPartyTypeFixtureTranslationsRestored(restored.Translations);
-        await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, restored.Id);
-    }
-
-    private static async Task<PartyTypeFixtureSnapshot> ReadPartyTypeFixtureSnapshotAsync(string connectionString)
-    {
-        var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
-        await using var context = new GeritDbContext(options);
-        var entity = await context.PartyTypes.IgnoreQueryFilters().AsNoTracking()
-            .Include(partyType => partyType.Translations)
-            .SingleAsync(partyType => partyType.Code == PartyTypeFixtureCode);
-        return new PartyTypeFixtureSnapshot(
-            entity.Id,
-            entity.CreatedAt,
-            entity.CreatedBy,
-            entity.IsActive,
-            entity.IsDeleted,
-            entity.ModifiedBy,
-            entity.ModifiedAt,
-            entity.Translations.ToDictionary(translation => translation.LanguageCode!, translation => translation.Name));
-    }
-
-    private static async Task AssertPartyTypeHiddenFromApplicationReadsAsync(string connectionString, byte id)
-    {
-        var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
-        await using var context = new GeritDbContext(options);
-        var repository = new PartyTypeDataRepository(context);
-        Assert.Null(await repository.GetByIdAsync(id, default));
-        Assert.DoesNotContain(await repository.GetAllAsync(default), partyType => partyType.Id == id);
-    }
-
-    private static void AssertPartyTypeFixtureTranslationsRestored(IReadOnlyDictionary<string, string?> translations)
-    {
-        Assert.Empty(translations);
-    }
-
-    private sealed record PartyTypeFixtureSnapshot(
-        byte Id,
-        DateTime CreatedAt,
-        int CreatedBy,
-        bool IsActive,
-        bool IsDeleted,
-        int? ModifiedBy,
-        DateTime? ModifiedAt,
-        IReadOnlyDictionary<string, string?> Translations);
-
-    private sealed class PartyTypeFixtureControlledFailureException : Exception;
-
-    private static async Task<IAsyncDisposable?> AcquirePartyTypeFixtureLockAsync(CatalogCase catalog, string connectionString)
-    {
-        if (catalog.Name != "PartyType")
-            return null;
-
-        var connection = new SqlConnection(connectionString);
-        try
-        {
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT DB_NAME()";
-            Assert.Equal("tgerit", await command.ExecuteScalarAsync());
-            command.CommandText = """
-                DECLARE @result int;
-                EXEC @result = sys.sp_getapplock
-                    @Resource = @resource,
-                    @LockMode = N'Exclusive',
-                    @LockOwner = N'Session',
-                    @LockTimeout = 60000;
-                SELECT @result;
-                """;
-            command.Parameters.AddWithValue("@resource", PartyTypeFixtureLock);
-            var result = Convert.ToInt32(await command.ExecuteScalarAsync());
-            Assert.True(result >= 0, $"Could not acquire the PartyType test fixture lock (result {result}).");
-            return new SqlSessionApplicationLock(connection, PartyTypeFixtureLock);
-        }
-        catch
-        {
-            await connection.DisposeAsync();
-            throw;
-        }
-    }
-
-    private static async Task PreparePartyTypeFixtureAsync(string connectionString)
-    {
-        // PartyType usa uma identity global de byte; a fixture permanece soft-deleted durante todo o teste.
-        // Recupera também a linha es-ES criada por versões anteriores deste teste antes de validar o estado-base.
-        await RestorePartyTypeFixtureIfOwnedAsync(connectionString);
-        var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connectionString).Options;
-        await using (var context = new GeritDbContext(options))
-        {
-            var matches = await context.PartyTypes.IgnoreQueryFilters().AsNoTracking()
-                .Where(x => x.Code == PartyTypeFixtureCode)
-                .Select(x => new { x.Id, x.CreatedBy })
-                .ToArrayAsync();
-            Assert.InRange(matches.Length, 0, 1);
-            if (matches.Length == 1)
-            {
-                Assert.Equal(PartyTypeFixtureCreatedBy, matches[0].CreatedBy);
-                var existingTranslations = await context.PartyTypeTranslations.AsNoTracking()
-                    .Where(translation => translation.PartyTypeId == matches[0].Id)
-                    .Select(translation => new { translation.LanguageCode, translation.Description })
-                    .ToArrayAsync();
-                Assert.Empty(existingTranslations);
-            }
-            else
-            {
-                await using var preflight = new SqlConnection(connectionString);
-                await preflight.OpenAsync();
-                await using var command = preflight.CreateCommand();
-                command.CommandText = """
-                    SELECT DB_NAME(), CONVERT(bigint, IDENT_CURRENT(N'dbo.PartyTypes')),
-                           CONVERT(bigint, IDENT_INCR(N'dbo.PartyTypes')),
-                           CONVERT(bit, CASE WHEN EXISTS (
-                               SELECT 1 FROM dbo.PartyTypeTranslations
-                               WHERE (LanguageCode = N'en-US' AND Name = N'__GERIT_GRAPH_RISK_PARTYTYPE_EN__')
-                                  OR (LanguageCode = N'pt-BR' AND Name = N'__GERIT_GRAPH_RISK_PARTYTYPE_PTBR__')
-                                  OR (LanguageCode = N'pt-PT' AND Name = N'__GERIT_GRAPH_RISK_PARTYTYPE_PTPT__'))
-                               THEN 1 ELSE 0 END);
-                    """;
-                await using var reader = await command.ExecuteReaderAsync();
-                Assert.True(await reader.ReadAsync());
-                Assert.Equal("tgerit", reader.GetString(0));
-                var identity = reader.GetInt64(1);
-                var increment = reader.GetInt64(2);
-                Assert.False(reader.GetBoolean(3), "The reserved PartyType translation marker is already owned by another record.");
-                Assert.InRange(identity + increment, 1, byte.MaxValue);
-                await reader.CloseAsync();
-
-                var fixture = new PartyTypeEntity(PartyTypeFixtureCode, PartyTypeFixtureCreatedBy);
-                fixture.Delete(PartyTypeFixtureCreatedBy);
-                Assert.True(await new PartyTypeDataRepository(context).AddAsync(fixture, CancellationToken.None));
-                Assert.InRange(fixture.Id, (byte)1, byte.MaxValue);
-            }
-        }
-
-        await ResetPartyTypeFixtureAsync(connectionString, id: null, PartyTypeFixtureCode);
-        var fixtureSnapshot = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-        Assert.False(fixtureSnapshot.IsActive);
-        Assert.True(fixtureSnapshot.IsDeleted);
-        AssertPartyTypeFixtureTranslationsRestored(fixtureSnapshot.Translations);
-        await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, fixtureSnapshot.Id);
-    }
-
-    private static async Task ResetPartyTypeFixtureAsync(string connectionString, int? id, string code)
-    {
-        Assert.Equal(PartyTypeFixtureCode, code);
-        await using var connection = new SqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
-            SET XACT_ABORT ON;
-            BEGIN TRY
-                BEGIN TRANSACTION;
-                IF (SELECT COUNT(*) FROM dbo.PartyTypes WHERE Code = @code AND CreatedBy = @createdBy AND (@id IS NULL OR Id = @id)) <> 1
-                    THROW 51002, 'Reusable PartyType fixture ownership check failed.', 1;
-                DECLARE @partyTypeId tinyint = (SELECT Id FROM dbo.PartyTypes WHERE Code = @code AND (@id IS NULL OR Id = @id));
-                IF (SELECT COUNT(*) FROM dbo.PartyTypeTranslations WHERE PartyTypeId = @partyTypeId) NOT BETWEEN 0 AND 4
-                   OR (SELECT COUNT(*) FROM dbo.PartyTypeTranslations
-                       WHERE PartyTypeId = @partyTypeId AND Description = N'__GERIT_GRAPH_RISK_PARTYTYPE_OWNER_V1__'
-                         AND LanguageCode IN (N'en-US', N'pt-BR', N'pt-PT')) NOT BETWEEN 0 AND 3
-                    THROW 51005, 'Reusable PartyType fixture ownership markers are incomplete.', 1;
-                IF EXISTS (SELECT 1 FROM dbo.PartyTypeTranslations
-                           WHERE PartyTypeId = @partyTypeId
-                             AND (Description IS NULL OR LanguageCode IS NULL
-                               OR NOT ((Description = N'__GERIT_GRAPH_RISK_PARTYTYPE_OWNER_V1__'
-                                        AND LanguageCode IN (N'en-US', N'pt-BR', N'pt-PT', N'es-ES'))
-                                     OR (LanguageCode = N'es-ES'
-                                         AND Description = N'fixture'
-                                         AND Name LIKE N'Graph Risk Spanish %'))))
-                    THROW 51006, 'Reusable PartyType fixture contains a translation not owned by the test.', 1;
-                IF EXISTS (
-                    SELECT 1
-                    FROM dbo.PartyTypeTranslations other
-                    WHERE other.PartyTypeId <> @partyTypeId
-                      AND ((other.LanguageCode = N'en-US' AND other.Name = N'__GERIT_GRAPH_RISK_PARTYTYPE_EN__')
-                        OR (other.LanguageCode = N'pt-BR' AND other.Name = N'__GERIT_GRAPH_RISK_PARTYTYPE_PTBR__')
-                        OR (other.LanguageCode = N'pt-PT' AND other.Name = N'__GERIT_GRAPH_RISK_PARTYTYPE_PTPT__')))
-                    THROW 51003, 'Reusable PartyType fixture translation marker is owned by another row.', 1;
-                DELETE FROM dbo.PartyTypeTranslations
-                WHERE PartyTypeId = @partyTypeId
-                  AND EXISTS (SELECT 1 FROM dbo.PartyTypes WHERE Id = @partyTypeId AND Code = @code);
-                UPDATE dbo.PartyTypes
-                SET IsActive = 0, IsDeleted = 1, ModifiedBy = NULL, ModifiedAt = NULL
-                WHERE Id = @partyTypeId AND Code = @code AND CreatedBy = @createdBy;
-                IF @@ROWCOUNT <> 1
-                    THROW 51004, 'Reusable PartyType fixture reset did not update exactly one owned row.', 1;
-                COMMIT TRANSACTION;
-            END TRY
-            BEGIN CATCH
-                IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-                THROW;
-            END CATCH;
-            """;
-        command.Parameters.Add("@id", SqlDbType.Int).Value = (object?)id ?? DBNull.Value;
-        command.Parameters.AddWithValue("@code", code);
-        command.Parameters.Add("@createdBy", SqlDbType.Int).Value = PartyTypeFixtureCreatedBy;
-        await command.ExecuteNonQueryAsync();
-        var snapshot = await ReadPartyTypeFixtureSnapshotAsync(connectionString);
-        Assert.False(snapshot.IsActive);
-        Assert.True(snapshot.IsDeleted);
-        Assert.Null(snapshot.ModifiedBy);
-        Assert.Null(snapshot.ModifiedAt);
-        AssertPartyTypeFixtureTranslationsRestored(snapshot.Translations);
-        await AssertPartyTypeHiddenFromApplicationReadsAsync(connectionString, snapshot.Id);
-    }
-
-    private sealed class SqlSessionApplicationLock(SqlConnection connection, string resource) : IAsyncDisposable
-    {
-        public async ValueTask DisposeAsync()
-        {
-            try
-            {
-                await using var command = connection.CreateCommand();
-                command.CommandText = """
-                    DECLARE @result int;
-                    EXEC @result = sys.sp_releaseapplock @Resource = @resource, @LockOwner = N'Session';
-                    SELECT @result;
-                    """;
-                command.Parameters.AddWithValue("@resource", resource);
-                var result = Convert.ToInt32(await command.ExecuteScalarAsync());
-                if (result < 0)
-                    throw new InvalidOperationException($"Could not release the PartyType test fixture lock (result {result}).");
-            }
-            finally
-            {
-                await connection.DisposeAsync();
-            }
-        }
+        await using var fixture = new PartyTypeIdSqlIntegrationTests.SqlFixture(connectionString);
+        await fixture.InitializeAsync();
+        await action(fixture.ConnectionString);
     }
 
     private sealed class GraphSaveCapture : SaveChangesInterceptor
