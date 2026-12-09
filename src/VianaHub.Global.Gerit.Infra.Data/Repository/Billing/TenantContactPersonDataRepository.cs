@@ -28,6 +28,15 @@ public class TenantContactPersonDataRepository : ITenantContactPersonDataReposit
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<TenantContactPersonsEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct = default)
+    {
+        return await _context.TenantContactPersons
+            .AsTracking()
+            .AsSplitQuery()
+            .Include(x => x.Tenant)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<TenantContactPersonsEntity>> GetByTenantIdAsync(int tenantId, CancellationToken ct = default)
     {
         return await _context.TenantContactPersons
@@ -136,7 +145,9 @@ public class TenantContactPersonDataRepository : ITenantContactPersonDataReposit
 
     public async Task<bool> UpdateAsync(TenantContactPersonsEntity entity, CancellationToken ct = default)
     {
-        _context.TenantContactPersons.Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

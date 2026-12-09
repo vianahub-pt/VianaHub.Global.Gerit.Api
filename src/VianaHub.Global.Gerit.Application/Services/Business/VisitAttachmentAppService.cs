@@ -157,7 +157,7 @@ public class VisitAttachmentAppService : IVisitAttachmentAppService
 
     public async Task<bool> UpdateAsync(int visitId, int id, UpdateVisitAttachmentRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitAttachment.Update.ResourceNotFound"), 410);
@@ -176,7 +176,7 @@ public class VisitAttachmentAppService : IVisitAttachmentAppService
 
     public async Task<bool> SetAsPrimaryAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitAttachment.SetAsPrimary.ResourceNotFound"), 410);
@@ -191,7 +191,7 @@ public class VisitAttachmentAppService : IVisitAttachmentAppService
 
     public async Task<bool> ActivateAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitAttachment.Activate.ResourceNotFound"), 410);
@@ -204,7 +204,7 @@ public class VisitAttachmentAppService : IVisitAttachmentAppService
 
     public async Task<bool> DeactivateAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitAttachment.Deactivate.ResourceNotFound"), 410);
@@ -217,7 +217,7 @@ public class VisitAttachmentAppService : IVisitAttachmentAppService
 
     public async Task<bool> DeleteAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitAttachment.Delete.ResourceNotFound"), 410);

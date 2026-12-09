@@ -2,21 +2,31 @@ using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Data.Common;
 using VianaHub.Global.Gerit.Domain.Base;
 using VianaHub.Global.Gerit.Domain.Entities.Billing;
 using VianaHub.Global.Gerit.Domain.Entities.Business;
+using VianaHub.Global.Gerit.Domain.Entities.Identity;
 using VianaHub.Global.Gerit.Infra.Data.Context;
 using VianaHub.Global.Gerit.Infra.Data.Repository.Billing;
 using VianaHub.Global.Gerit.Infra.Data.Repository.Business;
+using VianaHub.Global.Gerit.Infra.Data.Repository.Identity;
 using VianaHub.Global.Gerit.Infra.Data.Security;
 using VianaHub.Global.Gerit.Tests.Infrastructure;
+using Xunit.Abstractions;
 
 namespace VianaHub.Global.Gerit.Tests.RelationshipPersistence;
 
 public sealed class RelationshipPersistenceBatchSqlIntegrationTests
 {
+    private readonly ITestOutputHelper _output;
+    private readonly List<string> _graphUpdateFailures = [];
+
+    public RelationshipPersistenceBatchSqlIntegrationTests(ITestOutputHelper output) => _output = output;
+
     [SqlServerIntegrationFact]
-    public async Task REL_SQL_01_AllFourteenCapabilitiesPersistRelationshipChangesWithoutUpdatingRelatedRows()
+    public async Task REL_SQL_01_AllCapabilitiesPersistRelationshipChangesWithoutUpdatingRelatedRows()
     {
         var connectionString = Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")!;
         await AssertTestDatabaseAsync(connectionString);
@@ -38,6 +48,85 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
                 {
                     await AssertNextEquipmentIdentitiesAreNotFourAsync(connection, transaction);
                     var seed = await SeedAsync(connection, transaction, tenantId);
+                    await using (var seedAddressCheck = connection.CreateCommand())
+                    {
+                        seedAddressCheck.Transaction = transaction;
+                        seedAddressCheck.CommandText = "SELECT COUNT(*), MIN(Id) FROM dbo.VisitAddresses WHERE VisitId = @visitId AND TenantId = @tenantId";
+                        seedAddressCheck.Parameters.AddWithValue("@visitId", seed.VisitA.Id);
+                        seedAddressCheck.Parameters.AddWithValue("@tenantId", tenantId);
+                        await using var reader = await seedAddressCheck.ExecuteReaderAsync();
+                        Assert.True(await reader.ReadAsync());
+                        _output.WriteLine($"VisitAddress tracked id={seed.VisitAddress.Id}; rows={reader.GetInt32(0)}; min id={(reader.IsDBNull(1) ? "null" : reader.GetInt32(1).ToString())}.");
+                    }
+
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.ClientContact.Id,
+                        (db, id, ct) => new ClientContactPersonRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, id, ct),
+                        (db, entity, ct) => new ClientContactPersonRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Client.Name!,
+                        "Clients", "Name", seed.ClientA.Id, "Client concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.ClientFiscal.Id,
+                        (db, id, ct) => new ClientFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, id, ct),
+                        (db, entity, ct) => new ClientFiscalDataDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Client.Name!,
+                        "Clients", "Name", seed.ClientA.Id, "Client fiscal concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.EmployeeContact.Id,
+                        (db, id, ct) => new EmployeeContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, id, ct),
+                        (db, entity, ct) => new EmployeeContactPersonDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Employee!.Name!,
+                        "Employees", "Name", seed.EmployeeA.Id, "Employee contact concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.EmployeeFiscal.Id,
+                        (db, id, ct) => new EmployeeFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, id, ct),
+                        (db, entity, ct) => new EmployeeFiscalDataDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Employee!.Name!,
+                        "Employees", "Name", seed.EmployeeA.Id, "Employee fiscal concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.VisitAttachment.Id,
+                        (db, id, ct) => new VisitAttachmentDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, id, ct),
+                        (db, entity, ct) => new VisitAttachmentDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.FileType!.MimeType!,
+                        "FileTypes", "MimeType", seed.FileType.Id, "Visit attachment concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.VisitContact.Id,
+                        (db, id, ct) => new VisitContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, id, ct),
+                        (db, entity, ct) => new VisitContactPersonDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Visit!.Description!,
+                        "Visits", "Description", seed.VisitA.Id, "Visit contact concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.TenantContact.Id,
+                        (db, id, ct) => new TenantContactPersonDataRepository(db).GetByIdForUpdateAsync(id, ct),
+                        (db, entity, ct) => new TenantContactPersonDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Tenant!.Name!,
+                        "Tenants", "Name", tenantId, "Tenant contact concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.TenantFiscal.Id,
+                        (db, id, ct) => new TenantFiscalDataDataRepository(db).GetByIdForUpdateAsync(tenantId, id, ct),
+                        (db, entity, ct) => new TenantFiscalDataDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.Tenant!.Name!,
+                        "Tenants", "Name", tenantId, "Tenant fiscal concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.StatusA.Id,
+                        (db, id, ct) => new StatusDefinitionDataRepository(db).GetByIdForUpdateAsync(id, ct),
+                        (db, entity, ct) => new StatusDefinitionDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.StatusDomain.Code!,
+                        "StatusDomains", "Code", seed.DomainA.Id, "Status definition concurrent graph risk");
+                    await AssertStatusDefinitionTranslationUpdateAsync(connection, transaction, seed.StatusA.Id);
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.UserPreferences.Id,
+                        (db, id, ct) => new UserPreferencesDataRepository(db).GetByIdForUpdateAsync(id, ct),
+                        (db, entity, ct) => new UserPreferencesDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.User!.Name!,
+                        "Users", "Name", seed.User.Id, "User preferences concurrent graph risk");
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
+                    await AssertRelationshipGraphOverwriteAsync(connection, transaction, seed.SubscriptionPlanFileRule.Id,
+                        (db, id, ct) => new SubscriptionPlanFileRuleDataRepository(db).GetByIdForUpdateAsync(id, ct),
+                        (db, entity, ct) => new SubscriptionPlanFileRuleDataRepository(db).UpdateAsync(entity, ct),
+                        entity => entity.Deactivate(29), entity => entity.FileType!.MimeType!,
+                        "FileTypes", "MimeType", seed.FileType.Id, "Plan file rule concurrent graph risk");
+                    await AssertSubscriptionPlanFileRuleFileTypeChangeAsync(connection, transaction, seed);
+                    await AssertVisitAddressFixtureExistsAsync(connection, transaction, seed.VisitAddress.Id);
 
                     await AssertLegacyDetachedRedAsync(connection, transaction, seed.VehicleA.Id,
                         (db, id, ct) => new VehicleDataRepository(db).GetByIdAsync(id, ct),
@@ -261,6 +350,8 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
                     await AssertRelationshipLifecyclesAsync(connection, transaction, seed);
                     await AssertTenantIsolationAsync(connection, transaction, seed, otherTenantId.Value);
 
+                    Assert.Empty(_graphUpdateFailures);
+
                     await transaction.RollbackAsync();
                     rolledBack = true;
                 }
@@ -384,6 +475,116 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         }
     }
 
+    private async Task AssertRelationshipGraphOverwriteAsync<TEntity>(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        int id,
+        Func<GeritDbContext, int, CancellationToken, Task<TEntity?>> read,
+        Func<GeritDbContext, TEntity, CancellationToken, Task<bool>> save,
+        Action<TEntity> lifecycle,
+        Func<TEntity, string> readRelatedValue,
+        string relatedTable,
+        string relatedColumn,
+        int relatedId,
+        string concurrentValue)
+        where TEntity : Entity
+    {
+        var savepoint = $"G{Guid.NewGuid():N}"[..32];
+        transaction.Save(savepoint);
+        try
+        {
+            var capture = new GraphUpdateSqlCapture();
+            await using var updateContext = CreateContext(connection, transaction, capture);
+            var tracked = Assert.IsType<TEntity>(await read(updateContext, id, CancellationToken.None));
+            Assert.Equal(EntityState.Unchanged, updateContext.Entry(tracked).State);
+            Assert.All(updateContext.ChangeTracker.Entries().Where(entry => !ReferenceEquals(entry.Entity, tracked)),
+                entry => Assert.Equal(EntityState.Unchanged, entry.State));
+            var originalValue = readRelatedValue(tracked);
+            var originalAudit = await ReadRelatedAuditAsync(connection, transaction, relatedTable, relatedId);
+
+            var concurrentCreatedAt = new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+            await using (var concurrent = connection.CreateCommand())
+            {
+                concurrent.Transaction = transaction;
+                concurrent.CommandText = $"UPDATE dbo.[{relatedTable}] SET [{relatedColumn}] = @value, [CreatedBy] = @createdBy, [CreatedAt] = @createdAt WHERE Id = @id";
+                concurrent.Parameters.AddWithValue("@value", concurrentValue);
+                concurrent.Parameters.AddWithValue("@createdBy", 29);
+                concurrent.Parameters.AddWithValue("@createdAt", concurrentCreatedAt);
+                concurrent.Parameters.AddWithValue("@id", relatedId);
+                Assert.Equal(1, await concurrent.ExecuteNonQueryAsync());
+            }
+            Assert.Equal(concurrentValue, await ReadRelatedValueAsync(connection, transaction, relatedTable, relatedColumn, relatedId));
+            Assert.Equal(new AuditSnapshot(29, concurrentCreatedAt), await ReadRelatedAuditAsync(connection, transaction, relatedTable, relatedId));
+
+            lifecycle(tracked);
+            Assert.All(updateContext.ChangeTracker.Entries().Where(entry => !ReferenceEquals(entry.Entity, tracked)),
+                entry => Assert.Equal(EntityState.Unchanged, entry.State));
+            Assert.True(await save(updateContext, tracked, CancellationToken.None));
+
+            var afterUpdate = await ReadRelatedValueAsync(connection, transaction, relatedTable, relatedColumn, relatedId);
+            var auditAfterUpdate = await ReadRelatedAuditAsync(connection, transaction, relatedTable, relatedId);
+            var relatedUpdates = capture.Commands
+                .Where(sql => sql.Contains($"UPDATE [dbo].[{relatedTable}]", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            var preserved = string.Equals(concurrentValue, afterUpdate, StringComparison.Ordinal) &&
+                auditAfterUpdate == new AuditSnapshot(29, concurrentCreatedAt) &&
+                relatedUpdates.Length == 0;
+            if (!preserved)
+            {
+                var failure = $"{typeof(TEntity).Name}: relatedValue='{afterUpdate}' (expected concurrent '{concurrentValue}'), auditPreserved={auditAfterUpdate == new AuditSnapshot(29, concurrentCreatedAt)}, relatedUpdateSql={relatedUpdates.Length > 0}";
+                _graphUpdateFailures.Add(failure);
+                _output.WriteLine($"RED {failure}");
+                if (relatedUpdates.Length > 0)
+                {
+                    var updateSql = string.Join(Environment.NewLine, relatedUpdates);
+                    Assert.Contains("[CreatedBy]", updateSql, StringComparison.OrdinalIgnoreCase);
+                    Assert.Contains("[CreatedAt]", updateSql, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            else
+            {
+                Assert.NotEqual(originalValue, concurrentValue);
+                Assert.NotEqual(originalAudit, new AuditSnapshot(29, concurrentCreatedAt));
+                _output.WriteLine($"GREEN {typeof(TEntity).Name}: concurrent related value and audit preserved; no related UPDATE SQL.");
+            }
+        }
+        finally
+        {
+            transaction.Rollback(savepoint);
+        }
+    }
+
+    private static async Task<string> ReadRelatedValueAsync(SqlConnection connection, SqlTransaction transaction, string table, string column, int id)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SELECT [{column}] FROM dbo.[{table}] WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        return Assert.IsType<string>(await command.ExecuteScalarAsync());
+    }
+
+    private static async Task<AuditSnapshot> ReadRelatedAuditAsync(SqlConnection connection, SqlTransaction transaction, string table, int id)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SELECT CreatedBy, CreatedAt FROM dbo.[{table}] WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        return new AuditSnapshot(reader.GetInt32(0), reader.GetDateTime(1));
+    }
+
+    private readonly record struct AuditSnapshot(int CreatedBy, DateTime CreatedAt);
+
+    private static async Task AssertVisitAddressFixtureExistsAsync(SqlConnection connection, SqlTransaction transaction, int id)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT COUNT(*) FROM dbo.VisitAddresses WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        Assert.Equal(1, Convert.ToInt32(await command.ExecuteScalarAsync()));
+    }
+
     private static async Task AssertSubscriptionLifecycleAsync(SqlConnection connection, SqlTransaction transaction, int id)
     {
         await using (var db = CreateContext(connection, transaction))
@@ -413,6 +614,104 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         Assert.Null(persisted.CanceledAt);
         Assert.Null(persisted.CancellationReason);
         Assert.Equal(42, persisted.ModifiedBy);
+    }
+
+    private static async Task AssertSubscriptionPlanFileRuleFileTypeChangeAsync(SqlConnection connection, SqlTransaction transaction, SeededData seed)
+    {
+        var capture = new GraphUpdateSqlCapture();
+        int createdBy;
+        DateTime createdAt;
+        await using (var db = CreateContext(connection, transaction, capture))
+        {
+            var repository = new SubscriptionPlanFileRuleDataRepository(db);
+            var rule = Assert.IsType<SubscriptionPlanFileRulesEntity>(
+                await repository.GetByIdForUpdateAsync(seed.SubscriptionPlanFileRule.Id, CancellationToken.None));
+            Assert.Equal(seed.FileType.Id, rule.FileTypeId);
+            var originalFileType = Assert.IsType<FileTypeEntity>(rule.FileType);
+            Assert.Equal(EntityState.Unchanged, db.Entry(rule).State);
+            Assert.Equal(EntityState.Unchanged, db.Entry(originalFileType).State);
+            createdBy = rule.CreatedBy;
+            createdAt = rule.CreatedAt;
+
+            rule.Update(seed.FileTypeB.Id, rule.MaxFileSizeMB, modifiedBy: 43);
+            Assert.Equal(EntityState.Modified, db.Entry(rule).State);
+            Assert.Equal(EntityState.Unchanged, db.Entry(originalFileType).State);
+            Assert.True(await repository.UpdateAsync(rule, CancellationToken.None));
+        }
+
+        await using var verify = CreateContext(connection, transaction);
+        var persisted = await verify.Set<SubscriptionPlanFileRulesEntity>()
+            .AsNoTracking()
+            .SingleAsync(entity => entity.Id == seed.SubscriptionPlanFileRule.Id);
+        Assert.Equal(seed.FileTypeB.Id, persisted.FileTypeId);
+        Assert.Equal(createdBy, persisted.CreatedBy);
+        Assert.Equal(createdAt, persisted.CreatedAt);
+        Assert.Equal(43, persisted.ModifiedBy);
+        Assert.Contains(capture.Commands, sql => sql.Contains("UPDATE [dbo].[SubscriptionPlanFileRules]", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(capture.Commands, sql => sql.Contains("UPDATE [dbo].[FileTypes]", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static async Task AssertStatusDefinitionTranslationUpdateAsync(SqlConnection connection, SqlTransaction transaction, int statusDefinitionId)
+    {
+        const string updatedName = "Graph risk legitimate status translation update";
+        const string updatedDescription = "fixture updated translation";
+        var capture = new GraphUpdateSqlCapture();
+        int tenantId;
+        int createdBy;
+        DateTime createdAt;
+        string? statusDomainCode;
+        string? tenantName;
+
+        await using (var db = CreateContext(connection, transaction, capture))
+        {
+            var repository = new StatusDefinitionDataRepository(db);
+            var status = Assert.IsType<StatusDefinitionEntity>(
+                await repository.GetByIdForUpdateAsync(statusDefinitionId, CancellationToken.None));
+            Assert.NotEmpty(status.Translations);
+            tenantId = status.TenantId;
+            createdBy = status.CreatedBy;
+            createdAt = status.CreatedAt;
+            statusDomainCode = status.StatusDomain.Code;
+            tenantName = status.Tenant.Name;
+
+            var rootEntry = db.Entry(status);
+            var domainEntry = db.Entry(status.StatusDomain);
+            var tenantEntry = db.Entry(status.Tenant);
+            var translationEntry = db.Entry(Assert.Single(status.Translations));
+            Assert.Equal(EntityState.Unchanged, rootEntry.State);
+            Assert.Equal(EntityState.Unchanged, domainEntry.State);
+            Assert.Equal(EntityState.Unchanged, tenantEntry.State);
+            Assert.Equal(EntityState.Unchanged, translationEntry.State);
+
+            status.Translations.Single().Update(updatedName, updatedDescription);
+            db.ChangeTracker.DetectChanges();
+            Assert.Equal(EntityState.Unchanged, rootEntry.State);
+            Assert.Equal(EntityState.Unchanged, domainEntry.State);
+            Assert.Equal(EntityState.Unchanged, tenantEntry.State);
+            Assert.Equal(EntityState.Modified, translationEntry.State);
+            Assert.Single(db.ChangeTracker.Entries().Where(entry => entry.State == EntityState.Modified));
+            Assert.True(await repository.UpdateAsync(status, CancellationToken.None));
+        }
+
+        Assert.Contains(capture.Commands, sql => sql.Contains("UPDATE [dbo].[StatusDefinitionTranslations]", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(capture.Commands, sql => sql.Contains("UPDATE [dbo].[StatusDefinitions]", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(capture.Commands, sql => sql.Contains("UPDATE [dbo].[StatusDomains]", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(capture.Commands, sql => sql.Contains("UPDATE [dbo].[StatusDomainTranslations]", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(capture.Commands, sql => sql.Contains("UPDATE [dbo].[Tenants]", StringComparison.OrdinalIgnoreCase));
+
+        await using var verify = CreateContext(connection, transaction);
+        var persisted = Assert.IsType<StatusDefinitionEntity>(
+            await new StatusDefinitionDataRepository(verify).GetByIdAsync(statusDefinitionId, CancellationToken.None));
+        Assert.Equal(tenantId, persisted.TenantId);
+        Assert.Equal(createdBy, persisted.CreatedBy);
+        Assert.Equal(createdAt, persisted.CreatedAt);
+        Assert.Null(persisted.ModifiedBy);
+        Assert.Null(persisted.ModifiedAt);
+        Assert.Equal(statusDomainCode, persisted.StatusDomain.Code);
+        Assert.Equal(tenantName, persisted.Tenant.Name);
+        var persistedTranslation = Assert.Single(persisted.Translations);
+        Assert.Equal(updatedName, persistedTranslation.Name);
+        Assert.Equal(updatedDescription, persistedTranslation.Description);
     }
 
     private static async Task AssertTenantIsolationAsync(SqlConnection connection, SqlTransaction transaction, SeededData seed, int otherTenantId)
@@ -447,10 +746,75 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         Assert.Null(await new TenantAddressesDataRepository(db).GetByIdForUpdateAsync(seed.TenantAddress.TenantId, seed.TenantAddress.Id, CancellationToken.None));
         Assert.Null(await new SubscriptionDataRepository(db).GetByIdAsync(seed.Subscription.Id, CancellationToken.None));
         Assert.Null(await new SubscriptionDataRepository(db).GetByIdForUpdateAsync(seed.Subscription.Id, CancellationToken.None));
+        Assert.Null(await new ClientContactPersonRepository(db).GetByIdAsync(seed.ClientA.Id, seed.ClientContact.Id, CancellationToken.None));
+        Assert.Null(await new ClientContactPersonRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, seed.ClientContact.Id, CancellationToken.None));
+        Assert.Null(await new ClientFiscalDataDataRepository(db).GetByIdAsync(seed.ClientA.Id, seed.ClientFiscal.Id, CancellationToken.None));
+        Assert.Null(await new ClientFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, seed.ClientFiscal.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeContactPersonDataRepository(db).GetByIdAsync(seed.EmployeeA.Id, seed.EmployeeContact.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, seed.EmployeeContact.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeFiscalDataDataRepository(db).GetByIdAsync(seed.EmployeeA.Id, seed.EmployeeFiscal.Id, CancellationToken.None));
+        Assert.Null(await new EmployeeFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, seed.EmployeeFiscal.Id, CancellationToken.None));
+        Assert.Null(await new VisitAttachmentDataRepository(db).GetByIdAsync(seed.VisitA.Id, seed.VisitAttachment.Id, CancellationToken.None));
+        Assert.Null(await new VisitAttachmentDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, seed.VisitAttachment.Id, CancellationToken.None));
+        Assert.Null(await new VisitContactPersonDataRepository(db).GetByIdAsync(seed.VisitA.Id, seed.VisitContact.Id, CancellationToken.None));
+        Assert.Null(await new VisitContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, seed.VisitContact.Id, CancellationToken.None));
+        Assert.Null(await new TenantContactPersonDataRepository(db).GetByIdAsync(seed.TenantContact.Id, CancellationToken.None));
+        Assert.Null(await new TenantContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.TenantContact.Id, CancellationToken.None));
+        Assert.Null(await new TenantFiscalDataDataRepository(db).GetByIdAsync(seed.TenantFiscal.TenantId, seed.TenantFiscal.Id, CancellationToken.None));
+        Assert.Null(await new TenantFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.TenantFiscal.TenantId, seed.TenantFiscal.Id, CancellationToken.None));
+        Assert.Null(await new StatusDefinitionDataRepository(db).GetByIdAsync(seed.StatusA.Id, CancellationToken.None));
+        Assert.Null(await new StatusDefinitionDataRepository(db).GetByIdForUpdateAsync(seed.StatusA.Id, CancellationToken.None));
+        Assert.Null(await new UserPreferencesDataRepository(db).GetByIdAsync(seed.UserPreferences.Id, CancellationToken.None));
+        Assert.Null(await new UserPreferencesDataRepository(db).GetByIdForUpdateAsync(seed.UserPreferences.Id, CancellationToken.None));
     }
 
     private static async Task AssertRelationshipLifecyclesAsync(SqlConnection connection, SqlTransaction transaction, SeededData seed)
     {
+        await AssertLifecycleAsync<ClientContactPersonsEntity>(connection, transaction, seed.ClientContact.Id,
+            (db, id, ct) => new ClientContactPersonRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, id, ct),
+            (db, entity, ct) => new ClientContactPersonRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<ClientFiscalDataEntity>(connection, transaction, seed.ClientFiscal.Id,
+            (db, id, ct) => new ClientFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.ClientA.Id, id, ct),
+            (db, entity, ct) => new ClientFiscalDataDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<EmployeeContactPersonsEntity>(connection, transaction, seed.EmployeeContact.Id,
+            (db, id, ct) => new EmployeeContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, id, ct),
+            (db, entity, ct) => new EmployeeContactPersonDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<EmployeeFiscalDataEntity>(connection, transaction, seed.EmployeeFiscal.Id,
+            (db, id, ct) => new EmployeeFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.EmployeeA.Id, id, ct),
+            (db, entity, ct) => new EmployeeFiscalDataDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitAttachmentsEntity>(connection, transaction, seed.VisitAttachment.Id,
+            (db, id, ct) => new VisitAttachmentDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, id, ct),
+            (db, entity, ct) => new VisitAttachmentDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<VisitContactPersonsEntity>(connection, transaction, seed.VisitContact.Id,
+            (db, id, ct) => new VisitContactPersonDataRepository(db).GetByIdForUpdateAsync(seed.VisitA.Id, id, ct),
+            (db, entity, ct) => new VisitContactPersonDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<TenantContactPersonsEntity>(connection, transaction, seed.TenantContact.Id,
+            (db, id, ct) => new TenantContactPersonDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new TenantContactPersonDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<TenantFiscalDataEntity>(connection, transaction, seed.TenantFiscal.Id,
+            (db, id, ct) => new TenantFiscalDataDataRepository(db).GetByIdForUpdateAsync(seed.TenantFiscal.TenantId, id, ct),
+            (db, entity, ct) => new TenantFiscalDataDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<StatusDefinitionEntity>(connection, transaction, seed.StatusA.Id,
+            (db, id, ct) => new StatusDefinitionDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new StatusDefinitionDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<UserPreferencesEntity>(connection, transaction, seed.UserPreferences.Id,
+            (db, id, ct) => new UserPreferencesDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new UserPreferencesDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+        await AssertLifecycleAsync<SubscriptionPlanFileRulesEntity>(connection, transaction, seed.SubscriptionPlanFileRule.Id,
+            (db, id, ct) => new SubscriptionPlanFileRuleDataRepository(db).GetByIdForUpdateAsync(id, ct),
+            (db, entity, ct) => new SubscriptionPlanFileRuleDataRepository(db).UpdateAsync(entity, ct),
+            entity => entity.Deactivate(41), entity => entity.Activate(42), entity => entity.Delete(43));
+
         await AssertLifecycleAsync<VehicleEntity>(connection, transaction, seed.VehicleA.Id,
             (db, id, ct) => new VehicleDataRepository(db).GetByIdForUpdateAsync(id, ct),
             (db, entity, ct) => new VehicleDataRepository(db).UpdateAsync(entity, ct),
@@ -610,22 +974,62 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         db.AddRange(visitAddress, clientAddress, employeeAddress, tenantAddress, employeeTeam, visitTeamEmployee, visitTeamEquipment, visitTeamVehicle, subscription);
         await db.SaveChangesAsync();
 
+        var clientContact = new ClientContactPersonsEntity(tenantId, clientA.Id, "Graph risk client contact", null, null, false, $"client-{suffix}@example.invalid", false, 17);
+        var clientFiscal = new ClientFiscalDataEntity(tenantId, clientA.Id, $"PT{suffix[..8]}", null, "PT", false, null, null, 17);
+        var employeeContact = new EmployeeContactPersonsEntity(tenantId, employeeA.Id, "Graph risk employee contact", $"employee-{suffix}@example.invalid", null, null, null, null, false, false, 17);
+        var employeeFiscal = new EmployeeFiscalDataEntity(tenantId, employeeA.Id, $"EMP{suffix[..8]}", null, "PT", false, null, null, 17);
+        var tenantContact = new TenantContactPersonsEntity(tenantId, "Graph risk tenant contact", $"tenant-{suffix}@example.invalid", null, null, null, null, false, false, 17);
+        var tenantFiscal = new TenantFiscalDataEntity(tenantId, $"TEN{suffix[..8]}", null, null, null, "PT", false, 17);
+        var visitContact = new VisitContactPersonsEntity(tenantId, visitA.Id, "Graph risk visit contact", $"visit-{suffix}@example.invalid", null, null, null, null, false, false, 17);
+        var fileType = new FileTypeEntity($"application/x-graph-risk-{suffix}", $".grisk{suffix[..8]}", $"REL_SQL_FILE_{suffix}", 17);
+        var fileTypeB = new FileTypeEntity($"application/x-graph-risk-alt-{suffix}", $".griskalt{suffix[..8]}", $"REL_SQL_FILE_B_{suffix}", 17);
+        db.AddRange(fileType, fileTypeB, clientContact, clientFiscal, employeeContact, employeeFiscal, tenantContact, tenantFiscal, visitContact);
+        await db.SaveChangesAsync();
+        var visitAttachment = new VisitAttachmentsEntity(tenantId, fileType.Id, visitA.Id, $"graph-risk/{suffix}", "fixture.bin", 1, 0, false, 17);
+        var testUser = new UserEntity(tenantId, $"Graph Risk User {suffix}", $"user-{suffix}@example.invalid", "test-hash", null, 17);
+        db.Users.Add(testUser);
+        await db.SaveChangesAsync();
+        var userPreferences = new UserPreferencesEntity(tenantId, testUser.Id, "light", "EUR", "en-US", "UTC", "yyyy-MM-dd", "24h", TimeSpan.FromHours(9), TimeSpan.FromHours(17), 17);
+        var planFileRule = new SubscriptionPlanFileRulesEntity(planA.Id, fileType.Id, 1, 17);
+        db.AddRange(visitAttachment, userPreferences, planFileRule);
+        await db.SaveChangesAsync();
+        db.Add(new StatusDomainTranslationsEntity(domainA.Id, "en-US", $"Graph risk status domain {suffix}", "fixture"));
+        db.Add(new StatusDefinitionTranslationsEntity(tenantId, domainA.Id, statusA.Id, "en-US", $"Graph risk status {suffix}", "fixture"));
+        db.Add(new SubscriptionPlanTranslationsEntity(planA.Id, "en-US", $"Graph risk plan {suffix}", "fixture"));
+        await db.SaveChangesAsync();
+
         return new SeededData(partyIds[0], partyIds[1], sourceIds[0], sourceIds[1], addressIds[0], addressIds[1], domainA, domainB, statusA, statusB, teamB, employeeA, employeeB,
             vehicleA, vehicleB, clientA, clientB, visitA, visitB, visitTeamA, visitTeamB, functionB, equipmentB, planB,
-            visitAddress, clientAddress, employeeAddress, tenantAddress, employeeTeam, visitTeamEmployee, visitTeamEquipment, visitTeamVehicle, subscription);
+            visitAddress, clientAddress, employeeAddress, tenantAddress, employeeTeam, visitTeamEmployee, visitTeamEquipment, visitTeamVehicle, subscription,
+            clientContact, clientFiscal, employeeContact, employeeFiscal, tenantContact, tenantFiscal, visitContact, visitAttachment, fileType, fileTypeB,
+            testUser, userPreferences, planFileRule);
     }
 
-    private static GeritDbContext CreateContext(SqlConnection connection, SqlTransaction transaction)
+    private static GeritDbContext CreateContext(SqlConnection connection, SqlTransaction transaction, params IInterceptor[] interceptors)
     {
-        var options = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connection).Options;
+        var builder = new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(connection);
+        if (interceptors.Length > 0) builder.AddInterceptors(interceptors);
+        var options = builder.Options;
         var context = new GeritDbContext(options);
         context.Database.UseTransaction(transaction);
         return context;
     }
 
+    private sealed class GraphUpdateSqlCapture : DbCommandInterceptor
+    {
+        public List<string> Commands { get; } = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        { Commands.Add(command.CommandText); return base.ReaderExecutingAsync(command, eventData, result, cancellationToken); }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        { Commands.Add(command.CommandText); return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken); }
+    }
+
     private static async Task AssertTestDatabaseAsync(string connectionString)
     {
         var builder = new SqlConnectionStringBuilder(connectionString);
+        Assert.Contains("82.29.172.68", builder.DataSource, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("tgerit", builder.InitialCatalog);
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
@@ -659,5 +1063,9 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
         VisitTeamEntity VisitTeamB, VisitTeamFunctionsEntity FunctionB, EquipmentEntity EquipmentB, SubscriptionPlanEntity PlanB,
         VisitAddressesEntity VisitAddress, ClientAddressesEntity ClientAddress, EmployeeAddressesEntity EmployeeAddress,
         TenantAddressesEntity TenantAddress, EmployeeTeamEntity EmployeeTeam, VisitTeamEmployeeEntity VisitTeamEmployee,
-        VisitTeamEquipmentEntity VisitTeamEquipment, VisitTeamVehicleEntity VisitTeamVehicle, SubscriptionEntity Subscription);
+        VisitTeamEquipmentEntity VisitTeamEquipment, VisitTeamVehicleEntity VisitTeamVehicle, SubscriptionEntity Subscription,
+        ClientContactPersonsEntity ClientContact, ClientFiscalDataEntity ClientFiscal, EmployeeContactPersonsEntity EmployeeContact,
+        EmployeeFiscalDataEntity EmployeeFiscal, TenantContactPersonsEntity TenantContact, TenantFiscalDataEntity TenantFiscal,
+        VisitContactPersonsEntity VisitContact, VisitAttachmentsEntity VisitAttachment, FileTypeEntity FileType, FileTypeEntity FileTypeB, UserEntity User,
+        UserPreferencesEntity UserPreferences, SubscriptionPlanFileRulesEntity SubscriptionPlanFileRule);
 }

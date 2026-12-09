@@ -106,7 +106,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<bool> UpdateAsync(byte id, UpdatePartyTypeRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Update.ResourceNotFound"), 410);
@@ -132,7 +132,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<bool> ActivateAsync(byte id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Activate.ResourceNotFound"), 410);
@@ -145,7 +145,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<bool> DeactivateAsync(byte id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Deactivate.ResourceNotFound"), 410);
@@ -158,7 +158,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<bool> DeleteAsync(byte id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Delete.ResourceNotFound"), 410);
@@ -171,7 +171,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<int> CreateTranslationAsync(byte id, CreatePartyTypeTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Translation.ResourceNotFound"), 410);
@@ -191,7 +191,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<bool> UpdateTranslationAsync(byte id, int translationId, UpdatePartyTypeTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Translation.ResourceNotFound"), 410);
@@ -211,7 +211,7 @@ public class PartyTypeAppService : IPartyTypeAppService
 
     public async Task<bool> DeleteTranslationAsync(byte id, int translationId, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.PartyType.Translation.ResourceNotFound"), 410);

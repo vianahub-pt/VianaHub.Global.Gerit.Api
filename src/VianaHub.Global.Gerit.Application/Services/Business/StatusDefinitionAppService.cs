@@ -127,7 +127,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateStatusDefinitionRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Update.ResourceNotFound"), 410);
@@ -140,7 +140,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Activate.ResourceNotFound"), 410);
@@ -153,7 +153,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Deactivate.ResourceNotFound"), 410);
@@ -166,7 +166,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Delete.ResourceNotFound"), 410);
@@ -186,7 +186,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<int> CreateTranslationAsync(int id, CreateStatusDefinitionTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Translation.ResourceNotFound"), 410);
@@ -208,7 +208,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<bool> UpdateTranslationAsync(int id, int translationId, UpdateStatusDefinitionTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Translation.ResourceNotFound"), 410);
@@ -228,7 +228,7 @@ public class StatusDefinitionAppService : IStatusDefinitionAppService
 
     public async Task<bool> DeleteTranslationAsync(int id, int translationId, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDefinition.Translation.ResourceNotFound"), 410);

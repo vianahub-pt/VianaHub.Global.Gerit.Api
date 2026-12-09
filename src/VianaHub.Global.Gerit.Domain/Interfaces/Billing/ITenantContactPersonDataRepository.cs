@@ -7,6 +7,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Billing;
 public interface ITenantContactPersonDataRepository
 {
     Task<TenantContactPersonsEntity?> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<TenantContactPersonsEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct = default);
     Task<IEnumerable<TenantContactPersonsEntity>> GetByTenantIdAsync(int tenantId, CancellationToken ct = default);
     Task<TenantContactPersonsEntity?> GetPrimaryByTenantIdAsync(int tenantId, CancellationToken ct = default);
     Task<IEnumerable<TenantContactPersonsEntity>> GetAllAsync(CancellationToken ct = default);

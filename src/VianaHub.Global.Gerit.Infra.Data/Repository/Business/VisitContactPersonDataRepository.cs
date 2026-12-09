@@ -24,6 +24,14 @@ public class VisitContactPersonDataRepository : IVisitContactDataRepository
             .FirstOrDefaultAsync(x => x.VisitId == visitId && x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<VisitContactPersonsEntity?> GetByIdForUpdateAsync(int visitId, int id, CancellationToken ct)
+    {
+        return await _context.Set<VisitContactPersonsEntity>()
+            .AsTracking()
+            .Include(x => x.Visit)
+            .FirstOrDefaultAsync(x => x.VisitId == visitId && x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<VisitContactPersonsEntity>> GetAllAsync(int visitId, CancellationToken ct)
     {
         return await _context.Set<VisitContactPersonsEntity>()
@@ -102,7 +110,9 @@ public class VisitContactPersonDataRepository : IVisitContactDataRepository
 
     public async Task<bool> UpdateAsync(VisitContactPersonsEntity entity, CancellationToken ct)
     {
-        _context.Set<VisitContactPersonsEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

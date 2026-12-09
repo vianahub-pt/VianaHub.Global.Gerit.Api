@@ -44,6 +44,17 @@ public class StatusDefinitionDataRepository : IStatusDefinitionDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<StatusDefinitionEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<StatusDefinitionEntity>()
+            .AsTracking()
+            .Include(x => x.StatusDomain)
+                .ThenInclude(sd => sd.Translations)
+            .Include(x => x.Translations)
+            .Include(x => x.Tenant)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<ListPage<StatusDefinitionEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct)
     {
         var query = _context.Set<StatusDefinitionEntity>()
@@ -108,7 +119,9 @@ public class StatusDefinitionDataRepository : IStatusDefinitionDataRepository
 
     public async Task<bool> UpdateAsync(StatusDefinitionEntity entity, CancellationToken ct)
     {
-        _context.Set<StatusDefinitionEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

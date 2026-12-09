@@ -120,7 +120,7 @@ public class ClientContactPersonAppServiceTests
     public async Task Update_OwnIdentity_ExcludesCurrentIdAndPersistsThroughDomain()
     {
         var entity = Entity();
-        _repo.Setup(x => x.GetByIdAsync(10, 42, default)).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, default)).ReturnsAsync(entity);
         _domain.Setup(x => x.UpdateAsync(entity, default)).ReturnsAsync(true);
         Assert.True(await _service.UpdateAsync(10, 42, new UpdateClientContactPersonRequest
         {
@@ -137,7 +137,7 @@ public class ClientContactPersonAppServiceTests
     public async Task Update_DuplicateEmail_Returns409WithoutMutationPersistence()
     {
         var entity = Entity();
-        _repo.Setup(x => x.GetByIdAsync(10, 42, default)).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, default)).ReturnsAsync(entity);
         _repo.Setup(x => x.ExistsActiveByClientAndEmailAsync(10, "other@example.test", 42, default)).ReturnsAsync(true);
         Assert.False(await _service.UpdateAsync(10, 42, new UpdateClientContactPersonRequest { Name = "Other", Email = "other@example.test" }, default));
         _domain.Verify(x => x.UpdateAsync(It.IsAny<ClientContactPersonsEntity>(), default), Times.Never);
@@ -147,7 +147,7 @@ public class ClientContactPersonAppServiceTests
     public async Task Update_InactivePersistsOnceWithoutCallingLifecycleOperations()
     {
         var entity = Entity(primary: true);
-        _repo.Setup(x => x.GetByIdAsync(10, 42, default)).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, default)).ReturnsAsync(entity);
         _domain.Setup(x => x.UpdateAsync(entity, default)).ReturnsAsync(true);
 
         Assert.True(await _service.UpdateAsync(10, 42, new UpdateClientContactPersonRequest { Name = "Contact", Email = "contact@example.test", IsPrimary = true, IsActive = false }, default));
@@ -167,14 +167,15 @@ public class ClientContactPersonAppServiceTests
         Assert.False(await _service.ActivateAsync(11, 42, default));
         Assert.False(await _service.DeactivateAsync(11, 42, default));
         Assert.False(await _service.DeleteAsync(11, 42, default));
-        _repo.Verify(x => x.GetByIdAsync(11, 42, default), Times.Exactly(5));
+        _repo.Verify(x => x.GetByIdAsync(11, 42, default), Times.Once);
+        _repo.Verify(x => x.GetByIdForUpdateAsync(11, 42, default), Times.Exactly(4));
     }
 
     [Fact]
     public async Task Activate_InactiveDuplicateEmail_IsRejectedBeforePersistence()
     {
         var entity = Entity(); entity.Deactivate(17);
-        _repo.Setup(x => x.GetByIdAsync(10, 42, default)).ReturnsAsync(entity);
+        _repo.Setup(x => x.GetByIdForUpdateAsync(10, 42, default)).ReturnsAsync(entity);
         _repo.Setup(x => x.ExistsActiveByClientAndEmailAsync(10, entity.Email, 42, default)).ReturnsAsync(true);
         Assert.False(await _service.ActivateAsync(10, 42, default));
         _domain.Verify(x => x.ActivateAsync(It.IsAny<ClientContactPersonsEntity>(), default), Times.Never);

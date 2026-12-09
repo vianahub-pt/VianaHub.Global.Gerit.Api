@@ -36,6 +36,14 @@ public class FileTypeDataRepository : IFileTypeDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<FileTypeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<FileTypeEntity>()
+            .AsTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<ListPage<FileTypeEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct)
     {
         var query = _context.Set<FileTypeEntity>()
@@ -98,7 +106,9 @@ public class FileTypeDataRepository : IFileTypeDataRepository
 
     public async Task<bool> UpdateAsync(FileTypeEntity entity, CancellationToken ct)
     {
-        _context.Set<FileTypeEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

@@ -114,7 +114,7 @@ public class ClientContactPersonAppService : IClientContactPersonAppService
     public async Task<bool> UpdateAsync(int clientId, int id, UpdateClientContactPersonRequest request, CancellationToken ct)
     {
         if (!await EnsureParentAsync(clientId, allowInactive: false, ct)) return false;
-        var clientContact = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientContact = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientContact == null || clientContact.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientContactPerson.Update.ResourceNotFound"), 410);
@@ -143,7 +143,7 @@ public class ClientContactPersonAppService : IClientContactPersonAppService
     public async Task<bool> ActivateAsync(int clientId, int id, CancellationToken ct)
     {
         if (!await EnsureParentAsync(clientId, allowInactive: false, ct)) return false;
-        var clientContact = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientContact = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientContact == null || clientContact.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientContactPerson.Activate.ResourceNotFound"), 410);
@@ -164,7 +164,7 @@ public class ClientContactPersonAppService : IClientContactPersonAppService
     public async Task<bool> DeactivateAsync(int clientId, int id, CancellationToken ct)
     {
         if (!await EnsureParentAsync(clientId, allowInactive: true, ct)) return false;
-        var clientContact = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientContact = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientContact == null || clientContact.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientContactPerson.Deactivate.ResourceNotFound"), 410);
@@ -179,7 +179,7 @@ public class ClientContactPersonAppService : IClientContactPersonAppService
     public async Task<bool> DeleteAsync(int clientId, int id, CancellationToken ct)
     {
         if (!await EnsureParentAsync(clientId, allowInactive: true, ct)) return false;
-        var clientContact = await _repo.GetByIdAsync(clientId, id, ct);
+        var clientContact = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (clientContact == null || clientContact.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientContactPerson.Delete.ResourceNotFound"), 410);

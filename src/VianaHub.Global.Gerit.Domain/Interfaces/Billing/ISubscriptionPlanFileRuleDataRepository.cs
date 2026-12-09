@@ -8,6 +8,7 @@ public interface ISubscriptionPlanFileRuleDataRepository
 {
     Task<IEnumerable<SubscriptionPlanFileRulesEntity>> GetAllAsync(CancellationToken ct);
     Task<SubscriptionPlanFileRulesEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<SubscriptionPlanFileRulesEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<IEnumerable<SubscriptionPlanFileRulesEntity>> GetBySubscriptionPlanIdAsync(int subscriptionPlanId, CancellationToken ct);
     Task<ListPage<SubscriptionPlanFileRulesEntity>> GetPagedAsync(PagedFilter filter, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);

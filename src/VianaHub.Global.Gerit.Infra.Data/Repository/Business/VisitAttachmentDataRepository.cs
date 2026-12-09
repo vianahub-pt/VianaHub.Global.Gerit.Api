@@ -25,6 +25,15 @@ public class VisitAttachmentDataRepository : IVisitAttachmentDataRepository
             .FirstOrDefaultAsync(x => x.VisitId == visitId && x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<VisitAttachmentsEntity?> GetByIdForUpdateAsync(int visitId, int id, CancellationToken ct)
+    {
+        return await _context.Set<VisitAttachmentsEntity>()
+            .AsTracking()
+            .Include(x => x.FileType)
+            .Include(x => x.Visit)
+            .FirstOrDefaultAsync(x => x.VisitId == visitId && x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<VisitAttachmentsEntity?> GetByPublicIdAsync(Guid publicId, CancellationToken ct)
     {
         return await _context.Set<VisitAttachmentsEntity>()
@@ -130,7 +139,9 @@ public class VisitAttachmentDataRepository : IVisitAttachmentDataRepository
 
     public async Task<bool> UpdateAsync(VisitAttachmentsEntity entity, CancellationToken ct)
     {
-        _context.Set<VisitAttachmentsEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 

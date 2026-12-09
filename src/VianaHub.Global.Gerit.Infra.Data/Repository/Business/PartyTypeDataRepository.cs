@@ -36,6 +36,14 @@ public class PartyTypeDataRepository : IPartyTypeDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<PartyTypeEntity?> GetByIdForUpdateAsync(byte id, CancellationToken ct)
+    {
+        return await _context.Set<PartyTypeEntity>()
+            .AsTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<ListPage<PartyTypeEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct)
     {
         var query = _context.Set<PartyTypeEntity>()
@@ -107,7 +115,28 @@ public class PartyTypeDataRepository : IPartyTypeDataRepository
 
     public async Task<bool> UpdateAsync(PartyTypeEntity entity, CancellationToken ct)
     {
-        _context.Set<PartyTypeEntity>().Update(entity);
+        // PartyTypeTranslations usa FK obrigatória com DeleteBehavior.Restrict. Ao remover
+        // uma tradução da coleção, marcar explicitamente apenas o dependente ausente evita
+        // que EF Core tente anular a FK durante a deteção de alterações.
+        var autoDetectChangesEnabled = _context.ChangeTracker.AutoDetectChangesEnabled;
+        _context.ChangeTracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            var entry = _context.Entry(entity);
+            if (entry.State == EntityState.Detached)
+                throw new InvalidOperationException("Entity must be loaded for update before persistence.");
+
+            foreach (var translation in _context.PartyTypeTranslations.Local
+                .Where(translation => translation.PartyTypeId == entity.Id && !entity.Translations.Contains(translation)))
+            {
+                _context.Entry(translation).State = EntityState.Deleted;
+            }
+        }
+        finally
+        {
+            _context.ChangeTracker.AutoDetectChangesEnabled = autoDetectChangesEnabled;
+        }
+
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

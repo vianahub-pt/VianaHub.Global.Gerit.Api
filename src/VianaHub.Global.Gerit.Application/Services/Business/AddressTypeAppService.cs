@@ -104,7 +104,7 @@ public class AddressTypeAppService : IAddressTypeAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateAddressTypeRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.AddressType.Update.ResourceNotFound"), 410);
@@ -137,7 +137,7 @@ public class AddressTypeAppService : IAddressTypeAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.AddressType.Activate.ResourceNotFound"), 410);
@@ -150,7 +150,7 @@ public class AddressTypeAppService : IAddressTypeAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.AddressType.Deactivate.ResourceNotFound"), 410);
@@ -163,7 +163,7 @@ public class AddressTypeAppService : IAddressTypeAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.AddressType.Delete.ResourceNotFound"), 410);

@@ -113,7 +113,7 @@ public class PlanAppService : IPlanAppService
 
     public async Task<bool> UpdateAsync(int id, UpdatePlanRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Plan.Update.ResourceNotFound"), 410);
@@ -156,7 +156,7 @@ public class PlanAppService : IPlanAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Plan.Activate.ResourceNotFound"), 410);
@@ -169,7 +169,7 @@ public class PlanAppService : IPlanAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Plan.Deactivate.ResourceNotFound"), 410);
@@ -182,7 +182,7 @@ public class PlanAppService : IPlanAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.Plan.Delete.ResourceNotFound"), 410);
