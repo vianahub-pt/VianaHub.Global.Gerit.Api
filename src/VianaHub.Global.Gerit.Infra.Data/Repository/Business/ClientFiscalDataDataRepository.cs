@@ -39,6 +39,18 @@ public class ClientFiscalDataDataRepository : IClientFiscalDataDataRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    public async Task<ClientFiscalDataEntity?> GetByIdForUpdateAsync(int clientId, int id, CancellationToken ct = default)
+    {
+        return await _context.ClientFiscalData
+            .AsTracking()
+            .AsSplitQuery()
+            .Include(x => x.Client)
+                .ThenInclude(x => x.PartyType)
+                    .ThenInclude(x => x.Translations)
+            .Where(x => x.ClientId == clientId && x.Id == id && !x.IsDeleted)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<ListPage<ClientFiscalDataEntity>> GetPagedAsync(int clientId, PagedFilter filter, CancellationToken ct = default)
     {
         var query = _context.ClientFiscalData
@@ -106,8 +118,9 @@ public class ClientFiscalDataDataRepository : IClientFiscalDataDataRepository
 
     public async Task<bool> UpdateAsync(ClientFiscalDataEntity entity, CancellationToken ct = default)
     {
-        _context.ClientFiscalData
-            .Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

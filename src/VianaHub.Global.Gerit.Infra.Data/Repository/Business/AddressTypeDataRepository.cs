@@ -36,6 +36,14 @@ public class AddressTypeDataRepository : IAddressTypeDataRepository
             .Include(x => x.Translations)
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
+
+    public async Task<AddressTypeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<AddressTypeEntity>()
+            .AsTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
     public async Task<ListPage<AddressTypeEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct)
     {
         var query = _context.Set<AddressTypeEntity>()
@@ -98,7 +106,9 @@ public class AddressTypeDataRepository : IAddressTypeDataRepository
     }
     public async Task<bool> UpdateAsync(AddressTypeEntity entity, CancellationToken ct)
     {
-        _context.Set<AddressTypeEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

@@ -106,7 +106,7 @@ public class VisitContactPersonAppService : IVisitContactPersonAppService
 
     public async Task<bool> UpdateAsync(int visitId, int id, UpdateVisitContactPersonRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitContactPerson.Update.ResourceNotFound"), 410);
@@ -126,7 +126,7 @@ public class VisitContactPersonAppService : IVisitContactPersonAppService
 
     public async Task<bool> ActivateAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitContactPerson.Activate.ResourceNotFound"), 410);
@@ -139,7 +139,7 @@ public class VisitContactPersonAppService : IVisitContactPersonAppService
 
     public async Task<bool> DeactivateAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitContactPerson.Deactivate.ResourceNotFound"), 410);
@@ -152,7 +152,7 @@ public class VisitContactPersonAppService : IVisitContactPersonAppService
 
     public async Task<bool> DeleteAsync(int visitId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(visitId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(visitId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.VisitContactPerson.Delete.ResourceNotFound"), 410);

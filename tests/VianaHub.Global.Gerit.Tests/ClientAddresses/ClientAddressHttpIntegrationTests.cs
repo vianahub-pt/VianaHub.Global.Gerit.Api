@@ -391,6 +391,7 @@ public sealed class ClientAddressHttpIntegrationTests
         public Task<bool> ExistsByCodeAsync(string? code, CancellationToken ct) => Task.FromResult(_types.Values.Any(x => x.Code == code && x.IsActive && !x.IsDeleted));
         public Task<IEnumerable<AddressTypeEntity>> GetAllAsync(CancellationToken ct) => Task.FromResult<IEnumerable<AddressTypeEntity>>(_types.Values.Where(x => x.IsActive && !x.IsDeleted).ToList());
         public Task<AddressTypeEntity?> GetByIdAsync(int id, CancellationToken ct) => Task.FromResult(_types.TryGetValue(id, out var value) ? value : null);
+        public Task<AddressTypeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct) => GetByIdAsync(id, ct);
         public Task<ListPage<AddressTypeEntity>> GetPagedAsync(PagedFilter filter, CancellationToken ct) => Task.FromResult(new ListPage<AddressTypeEntity>());
         public Task<bool> ExistsByIdAsync(int id, CancellationToken ct) => Task.FromResult(_types.TryGetValue(id, out var value) && value.IsActive && !value.IsDeleted);
         public Task<bool> ExistsByNameAsync(string? name, CancellationToken ct) => Task.FromResult(false);

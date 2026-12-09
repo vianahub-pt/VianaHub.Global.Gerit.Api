@@ -38,6 +38,14 @@ public class AcquisitionSourceTypeDataRepository : IAcquisitionSourceTypeDataRep
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<AcquisitionSourceTypeEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<AcquisitionSourceTypeEntity>()
+            .AsTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<ListPage<AcquisitionSourceTypeEntity>> GetPagedAsync(PagedFilter request, CancellationToken ct)
     {
         var query = _context.Set<AcquisitionSourceTypeEntity>()
@@ -101,7 +109,9 @@ public class AcquisitionSourceTypeDataRepository : IAcquisitionSourceTypeDataRep
 
     public async Task<bool> UpdateAsync(AcquisitionSourceTypeEntity entity, CancellationToken ct)
     {
-        _context.Set<AcquisitionSourceTypeEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

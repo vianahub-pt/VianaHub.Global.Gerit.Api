@@ -28,6 +28,15 @@ public class TenantFiscalDataDataRepository : ITenantFiscalDataDataRepository
             .FirstOrDefaultAsync(x => x.TenantId == tenantId && x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<TenantFiscalDataEntity?> GetByIdForUpdateAsync(int tenantId, int id, CancellationToken ct = default)
+    {
+        return await _context.TenantFiscalData
+            .AsTracking()
+            .AsSplitQuery()
+            .Include(x => x.Tenant)
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId && x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<TenantFiscalDataEntity>> GetByTenantIdAsync(int tenantId, CancellationToken ct = default)
     {
         return await _context.TenantFiscalData
@@ -112,7 +121,9 @@ public class TenantFiscalDataDataRepository : ITenantFiscalDataDataRepository
 
     public async Task<bool> UpdateAsync(TenantFiscalDataEntity entity, CancellationToken ct = default)
     {
-        _context.TenantFiscalData.Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

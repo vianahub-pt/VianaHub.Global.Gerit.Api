@@ -96,7 +96,7 @@ public class EmployeeFiscalDataAppService : IEmployeeFiscalDataAppService
 
     public async Task<bool> UpdateAsync(int employeeId, int id, UpdateEmployeeFiscalDataRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeFiscalData.Update.ResourceNotFound"), 410);
@@ -120,7 +120,7 @@ public class EmployeeFiscalDataAppService : IEmployeeFiscalDataAppService
 
     public async Task<bool> ActivateAsync(int employeeId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeFiscalData.Activate.ResourceNotFound"), 410);
@@ -133,7 +133,7 @@ public class EmployeeFiscalDataAppService : IEmployeeFiscalDataAppService
 
     public async Task<bool> DeactivateAsync(int employeeId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeFiscalData.Deactivate.ResourceNotFound"), 410);
@@ -146,7 +146,7 @@ public class EmployeeFiscalDataAppService : IEmployeeFiscalDataAppService
 
     public async Task<bool> DeleteAsync(int employeeId, int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(employeeId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(employeeId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.EmployeeFiscalData.Delete.ResourceNotFound"), 410);

@@ -10,6 +10,7 @@ public interface IStatusDomainDataRepository
 
     Task<IEnumerable<StatusDomainEntity>> GetAllAsync(CancellationToken ct);
     Task<StatusDomainEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<StatusDomainEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<ListPage<StatusDomainEntity>> GetPagedAsync(PagedFilter filter, CancellationToken ct);
     Task<bool> ExistsByIdAsync(int id, CancellationToken ct);
     Task<bool> ExistsByCodeAsync(string? code, CancellationToken ct);

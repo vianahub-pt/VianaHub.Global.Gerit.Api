@@ -109,7 +109,7 @@ public class PartyTypeAppServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         context.Entry(entity).Property(p => p.Id).CurrentValue = (byte)10;
 
-        repoMock.Setup(r => r.GetByIdAsync((byte)10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        repoMock.Setup(r => r.GetByIdForUpdateAsync((byte)10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         domainMock.Setup(d => d.UpdateAsync(It.IsAny<PartyTypeEntity>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var request = new UpdatePartyTypeRequest { Name = "New Name", Description = "New Desc" };

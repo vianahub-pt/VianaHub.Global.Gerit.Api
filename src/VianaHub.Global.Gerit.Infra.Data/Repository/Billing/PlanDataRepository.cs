@@ -28,6 +28,14 @@ public class PlanDataRepository : IPlanDataRepository
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<SubscriptionPlanEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<SubscriptionPlanEntity>()
+            .AsTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<SubscriptionPlanEntity>> GetAllAsync(CancellationToken ct)
     {
         return await _context.Set<SubscriptionPlanEntity>()
@@ -112,7 +120,9 @@ public class PlanDataRepository : IPlanDataRepository
 
     public async Task<bool> UpdateAsync(SubscriptionPlanEntity entity, CancellationToken ct)
     {
-        _context.Set<SubscriptionPlanEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

@@ -109,7 +109,7 @@ public class UserPreferencesAppService : IUserPreferencesAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateUserPreferencesRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.UserPreferences.Update.ResourceNotFound"), 410);
@@ -156,7 +156,7 @@ public class UserPreferencesAppService : IUserPreferencesAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.UserPreferences.Activate.ResourceNotFound"), 410);
@@ -170,7 +170,7 @@ public class UserPreferencesAppService : IUserPreferencesAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.UserPreferences.Deactivate.ResourceNotFound"), 410);
@@ -184,7 +184,7 @@ public class UserPreferencesAppService : IUserPreferencesAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null)
         {
             _notify.Add(_localization.GetMessage("Application.Service.UserPreferences.Delete.ResourceNotFound"), 410);

@@ -39,6 +39,16 @@ public class SubscriptionPlanFileRuleDataRepository : ISubscriptionPlanFileRuleD
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
     }
 
+    public async Task<SubscriptionPlanFileRulesEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct)
+    {
+        return await _context.Set<SubscriptionPlanFileRulesEntity>()
+            .AsTracking()
+            .Include(x => x.SubscriptionPlan)
+                .ThenInclude(x => x.Translations)
+            .Include(x => x.FileType)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<SubscriptionPlanFileRulesEntity>> GetBySubscriptionPlanIdAsync(int subscriptionPlanId, CancellationToken ct)
     {
         return await _context.Set<SubscriptionPlanFileRulesEntity>()
@@ -106,7 +116,9 @@ public class SubscriptionPlanFileRuleDataRepository : ISubscriptionPlanFileRuleD
 
     public async Task<bool> UpdateAsync(SubscriptionPlanFileRulesEntity entity, CancellationToken ct)
     {
-        _context.Set<SubscriptionPlanFileRulesEntity>().Update(entity);
+        var entry = _context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Entity must be loaded for update before persistence.");
         return await _context.SaveChangesAsync(ct) > 0;
     }
 }

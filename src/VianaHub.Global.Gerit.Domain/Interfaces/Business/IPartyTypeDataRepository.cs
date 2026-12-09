@@ -10,6 +10,7 @@ public interface IPartyTypeDataRepository
 
     Task<IEnumerable<PartyTypeEntity>> GetAllAsync(CancellationToken ct);
     Task<PartyTypeEntity?> GetByIdAsync(byte id, CancellationToken ct);
+    Task<PartyTypeEntity?> GetByIdForUpdateAsync(byte id, CancellationToken ct);
     Task<ListPage<PartyTypeEntity>> GetPagedAsync(PagedFilter filter, CancellationToken ct);
     Task<bool> ExistsByIdAsync(byte id, CancellationToken ct);
     Task<bool> ExistsByCodeAsync(string? code, CancellationToken ct);

@@ -106,7 +106,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<bool> UpdateAsync(int id, UpdateStatusDomainRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Update.ResourceNotFound"), 410);
@@ -132,7 +132,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<bool> ActivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Activate.ResourceNotFound"), 410);
@@ -145,7 +145,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Deactivate.ResourceNotFound"), 410);
@@ -158,7 +158,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Delete.ResourceNotFound"), 410);
@@ -171,7 +171,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<int> CreateTranslationAsync(int id, CreateStatusDomainTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Translation.ResourceNotFound"), 410);
@@ -191,7 +191,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<bool> UpdateTranslationAsync(int id, int translationId, UpdateStatusDomainTranslationRequest request, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Translation.ResourceNotFound"), 410);
@@ -211,7 +211,7 @@ public class StatusDomainAppService : IStatusDomainAppService
 
     public async Task<bool> DeleteTranslationAsync(int id, int translationId, CancellationToken ct)
     {
-        var entity = await _repo.GetByIdAsync(id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.StatusDomain.Translation.ResourceNotFound"), 410);

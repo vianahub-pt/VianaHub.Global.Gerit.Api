@@ -126,7 +126,7 @@ public class AcquisitionSourceTypeAppServiceTests
             .GetProperty("Id", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?
             .SetValue(entity, 10);
 
-        repoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        repoMock.Setup(r => r.GetByIdForUpdateAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         domainMock.Setup(d => d.UpdateAsync(It.IsAny<AcquisitionSourceTypeEntity>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var service = CreateService(repoMock, domainMock, notifyMock, localizationMock, currentUserMock, fileValidationMock, loggerMock);
@@ -165,7 +165,7 @@ public class AcquisitionSourceTypeAppServiceTests
             .GetProperty("Id", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?
             .SetValue(entity, 10);
 
-        repoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        repoMock.Setup(r => r.GetByIdForUpdateAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         domainMock.Setup(d => d.UpdateAsync(It.IsAny<AcquisitionSourceTypeEntity>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var service = CreateService(repoMock, domainMock, notifyMock, localizationMock, currentUserMock, fileValidationMock, loggerMock);

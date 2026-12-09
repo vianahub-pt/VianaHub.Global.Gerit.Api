@@ -115,7 +115,7 @@ public class ClientFiscalDataAppService : IClientFiscalDataAppService
             _notify.Add(_localization.GetMessage("Application.Service.ClientFiscalData.Update.ResourceNotFound"), 410);
             return false;
         }
-        var entity = await _repo.GetByIdAsync(clientId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientFiscalData.Update.ResourceNotFound"), 410);
@@ -144,7 +144,7 @@ public class ClientFiscalDataAppService : IClientFiscalDataAppService
             _notify.Add(_localization.GetMessage("Application.Service.ClientFiscalData.Activate.ResourceNotFound"), 410);
             return false;
         }
-        var entity = await _repo.GetByIdAsync(clientId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientFiscalData.Activate.ResourceNotFound"), 410);
@@ -158,7 +158,7 @@ public class ClientFiscalDataAppService : IClientFiscalDataAppService
     public async Task<bool> DeactivateAsync(int clientId, int id, CancellationToken ct)
     {
         if (!await HasReadableClientAsync(clientId, ct)) return false;
-        var entity = await _repo.GetByIdAsync(clientId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientFiscalData.Deactivate.ResourceNotFound"), 410);
@@ -172,7 +172,7 @@ public class ClientFiscalDataAppService : IClientFiscalDataAppService
     public async Task<bool> DeleteAsync(int clientId, int id, CancellationToken ct)
     {
         if (!await HasReadableClientAsync(clientId, ct)) return false;
-        var entity = await _repo.GetByIdAsync(clientId, id, ct);
+        var entity = await _repo.GetByIdForUpdateAsync(clientId, id, ct);
         if (entity == null || entity.IsDeleted)
         {
             _notify.Add(_localization.GetMessage("Application.Service.ClientFiscalData.Delete.ResourceNotFound"), 410);

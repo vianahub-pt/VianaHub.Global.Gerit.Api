@@ -7,6 +7,7 @@ namespace VianaHub.Global.Gerit.Domain.Interfaces.Identity;
 public interface IUserPreferencesDataRepository
 {
     Task<UserPreferencesEntity?> GetByIdAsync(int id, CancellationToken ct);
+    Task<UserPreferencesEntity?> GetByIdForUpdateAsync(int id, CancellationToken ct);
     Task<UserPreferencesEntity?> GetByUserAsync(int tenantId, int userId, CancellationToken ct);
     Task<IEnumerable<UserPreferencesEntity>> GetAllAsync(CancellationToken ct);
     Task<IEnumerable<UserPreferencesEntity>> GetAllByUserAsync(int tenantId, int userId, CancellationToken ct);

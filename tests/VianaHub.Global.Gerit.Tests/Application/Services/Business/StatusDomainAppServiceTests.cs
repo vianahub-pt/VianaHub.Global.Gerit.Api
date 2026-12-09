@@ -109,7 +109,7 @@ public class StatusDomainAppServiceTests
             .GetProperty("Id", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?
             .SetValue(entity, 10);
 
-        repoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
+        repoMock.Setup(r => r.GetByIdForUpdateAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         domainMock.Setup(d => d.UpdateAsync(It.IsAny<StatusDomainEntity>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var request = new UpdateStatusDomainRequest { Name = "New Name", Description = "New Desc" };
