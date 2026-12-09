@@ -100,6 +100,29 @@ public class PartyTypeIdSqlIntegrationTests
         await AssertGraphAsync(verification, valid.Id, valid.Code!);
     }
 
+    [SqlServerRlsFact]
+    public async Task InitializationFailureAfterDatabaseCreationCapturesOwnershipAndCleansUp()
+    {
+        var sourceConnectionString = Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")
+            ?? throw new InvalidOperationException("GERIT_RLS_TEST_CONNECTIONSTRING is required.");
+        var fixture = new SqlFixture(sourceConnectionString, async schema =>
+        {
+            await schema.Database.EnsureCreatedAsync();
+            throw new ControlledInitializationFailureException();
+        });
+        var databaseName = fixture.DatabaseName;
+
+        await using (fixture)
+        {
+            var failure = await Record.ExceptionAsync(fixture.InitializeAsync);
+            Assert.IsType<ControlledInitializationFailureException>(failure);
+        }
+
+        await SqlFixture.AssertDatabaseDoesNotExistAsync(sourceConnectionString, databaseName);
+    }
+
+    private sealed class ControlledInitializationFailureException : Exception;
+
     private static PartyTypeEntity Entity(string code)
     {
         var entity = new PartyTypeEntity(code, 1);
@@ -138,7 +161,7 @@ public class PartyTypeIdSqlIntegrationTests
         Assert.DoesNotContain(entity.Translations, t => t.PartyTypeId == 0);
     }
 
-    private sealed class SchemaContext(DbContextOptions<SchemaContext> options) : DbContext(options)
+    internal sealed class SchemaContext(DbContextOptions<SchemaContext> options) : DbContext(options)
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -154,6 +177,8 @@ public class PartyTypeIdSqlIntegrationTests
         private readonly string _sourceConnectionString;
         private readonly string _administrativeConnectionString;
         private readonly SchemaContext _schema;
+        private readonly Func<SchemaContext, Task> _createDatabaseAsync;
+        private Task? _initializationTask;
         private int? _databaseId;
         private DateTime? _databaseCreatedAt;
         private bool _preflightCompleted;
@@ -162,7 +187,7 @@ public class PartyTypeIdSqlIntegrationTests
         public string DatabaseName => _database;
         public string ConnectionString { get; }
 
-        public SqlFixture(string? sourceConnectionString = null)
+        public SqlFixture(string? sourceConnectionString = null, Func<SchemaContext, Task>? createDatabaseAsync = null)
         {
             sourceConnectionString ??= Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")
                 ?? throw new InvalidOperationException("GERIT_RLS_TEST_CONNECTIONSTRING is required.");
@@ -188,35 +213,24 @@ public class PartyTypeIdSqlIntegrationTests
             source.Encrypt = true;
             _administrativeConnectionString = source.ConnectionString;
             _schema = new SchemaContext(new DbContextOptionsBuilder<SchemaContext>().UseSqlServer(ConnectionString).Options);
+            _createDatabaseAsync = createDatabaseAsync ?? (schema => schema.Database.EnsureCreatedAsync());
         }
 
-        public async Task InitializeAsync()
+        public Task InitializeAsync() => _initializationTask ??= InitializeCoreAsync();
+
+        private async Task InitializeCoreAsync()
         {
             await ValidateSourceCatalogAsync();
             await PreflightTargetDatabaseAsync();
-            Exception? creationError = null;
+            var creationTask = CreateDatabaseAsync();
             try
             {
-                await _schema.Database.EnsureCreatedAsync();
+                await creationTask;
             }
-            catch (Exception exception)
+            finally
             {
-                creationError = exception;
+                await CaptureDatabaseIdentityAsync(creationTask);
             }
-
-            try
-            {
-                await CaptureDatabaseIdentityAsync();
-            }
-            catch (Exception identityError)
-            {
-                if (creationError is not null)
-                    throw new InvalidOperationException("PartyType test database creation failed and its ownership identity could not be verified.", new AggregateException(creationError, identityError));
-                throw;
-            }
-
-            if (creationError is not null)
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(creationError).Throw();
 
             await ValidateCreatedDatabaseAsync();
             // Seeds somente na base isolada; a criação positiva usa o repository real.
@@ -226,6 +240,11 @@ public class PartyTypeIdSqlIntegrationTests
                 VALUES (1, N'INDIVIDUAL', 1), (2, N'ORGANIZATION', 1);
                 SET IDENTITY_INSERT dbo.PartyTypes OFF;
                 """);
+        }
+
+        private async Task CreateDatabaseAsync()
+        {
+            await _createDatabaseAsync(_schema);
         }
 
         public GeritDbContext CreateContext() => new(
@@ -238,10 +257,46 @@ public class PartyTypeIdSqlIntegrationTests
             if (_disposed)
                 return;
             _disposed = true;
-            await _schema.DisposeAsync();
-            if (!_preflightCompleted)
-                return;
+            Exception? schemaDisposeFailure = null;
+            try
+            {
+                await _schema.DisposeAsync();
+            }
+            catch (SqlException exception)
+            {
+                schemaDisposeFailure = exception;
+            }
+            catch (InvalidOperationException exception)
+            {
+                schemaDisposeFailure = exception;
+            }
 
+            if (!_preflightCompleted)
+            {
+                if (schemaDisposeFailure is not null)
+                    ThrowCleanupFailures(schemaDisposeFailure, null);
+                return;
+            }
+
+            try
+            {
+                await DropOwnedDatabaseAsync();
+            }
+            catch (SqlException exception)
+            {
+                ThrowCleanupFailures(schemaDisposeFailure, exception);
+            }
+            catch (InvalidOperationException exception)
+            {
+                ThrowCleanupFailures(schemaDisposeFailure, exception);
+            }
+
+            if (schemaDisposeFailure is not null)
+                ThrowCleanupFailures(schemaDisposeFailure, null);
+        }
+
+        private async Task DropOwnedDatabaseAsync()
+        {
             await using var connection = new SqlConnection(_administrativeConnectionString);
             await connection.OpenAsync();
             await using var identityCommand = connection.CreateCommand();
@@ -269,9 +324,26 @@ public class PartyTypeIdSqlIntegrationTests
                     THROW 51001, 'PartyType test database cleanup did not complete.', 1;
                 """;
             dropCommand.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
-            dropCommand.Parameters.Add("@databaseId", System.Data.SqlDbType.Int).Value = _databaseId.Value;
-            dropCommand.Parameters.Add("@createdAt", System.Data.SqlDbType.DateTime).Value = _databaseCreatedAt.Value;
+            dropCommand.Parameters.Add("@databaseId", System.Data.SqlDbType.Int).Value = _databaseId!.Value;
+            dropCommand.Parameters.Add("@createdAt", System.Data.SqlDbType.DateTime).Value = _databaseCreatedAt!.Value;
             await dropCommand.ExecuteNonQueryAsync();
+        }
+
+        private void ThrowCleanupFailures(Exception? schemaDisposeFailure, Exception? databaseCleanupFailure)
+        {
+            var initializationFailures = _initializationTask?.Exception?.Flatten().InnerExceptions;
+            if (initializationFailures is null)
+            {
+                var failures = new[] { schemaDisposeFailure, databaseCleanupFailure }.OfType<Exception>().ToArray();
+                if (failures.Length == 1)
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+                throw new AggregateException("PartyType SQL fixture cleanup failed.", failures);
+            }
+
+            var combinedFailures = initializationFailures
+                .Concat(new[] { schemaDisposeFailure, databaseCleanupFailure }.OfType<Exception>())
+                .ToArray();
+            throw new AggregateException("PartyType SQL fixture initialization and cleanup failures are both preserved.", combinedFailures);
         }
 
         private async Task PreflightTargetDatabaseAsync()
@@ -312,20 +384,35 @@ public class PartyTypeIdSqlIntegrationTests
                 throw new InvalidOperationException("PartyType SQL fixture connection did not resolve to the authorized tgerit catalog.");
         }
 
-        private async Task CaptureDatabaseIdentityAsync()
+        private async Task CaptureDatabaseIdentityAsync(Task creationTask)
         {
-            await using var connection = new SqlConnection(_administrativeConnectionString);
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT database_id, create_date FROM sys.databases WHERE name = @database;";
-            command.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
-            await using var reader = await command.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
-                throw new InvalidOperationException("Generated PartyType test database was not found after EnsureCreated.");
-            _databaseId = reader.GetInt32(0);
-            _databaseCreatedAt = reader.GetDateTime(1);
-            if (await reader.ReadAsync())
-                throw new InvalidOperationException("Generated PartyType test database name is not unique.");
+            try
+            {
+                await using var connection = new SqlConnection(_administrativeConnectionString);
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT database_id, create_date FROM sys.databases WHERE name = @database;";
+                command.Parameters.Add("@database", System.Data.SqlDbType.NVarChar, 128).Value = _database;
+                await using var reader = await command.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                    return;
+                _databaseId = reader.GetInt32(0);
+                _databaseCreatedAt = reader.GetDateTime(1);
+                if (await reader.ReadAsync())
+                    throw new InvalidOperationException("Generated PartyType test database name is not unique.");
+            }
+            catch (SqlException identityError) when (creationTask.IsFaulted)
+            {
+                throw new AggregateException(
+                    "PartyType SQL fixture creation and identity lookup both failed; both causes are preserved.",
+                    creationTask.Exception!, identityError);
+            }
+            catch (InvalidOperationException identityError) when (creationTask.IsFaulted)
+            {
+                throw new AggregateException(
+                    "PartyType SQL fixture creation and identity lookup both failed; both causes are preserved.",
+                    creationTask.Exception!, identityError);
+            }
         }
 
         private async Task ValidateCreatedDatabaseAsync()
