@@ -99,9 +99,11 @@ Na Gerit API, os gates próprios são os do ecossistema .NET: build Release, xUn
 ## Diretriz de resolução autónoma de impedimentos técnicos
 
 - Não interromper implementação ou homologação por um impedimento cuja causa esteja identificada e cuja resolução pertença ao escopo e às permissões autorizadas.
+- Investigar a causa raiz antes de corrigir; sustentar o diagnóstico em logs, código, dados de teste ou comportamento reproduzível. Distinguir factos verificados de hipóteses e não ampliar o escopo por suposição.
 - Sempre que os opt-ins, runners, preflights, testes ou mecanismos existentes forem insuficientes, analisar, corrigir, complementar ou recriar os mecanismos necessários dentro da infraestrutura existente. Não criar infraestrutura paralela nem contornar gates.
 - Implementar soluções fundamentadas em evidências técnicas, sem tentativa e erro.
 - Preservar os objetivos de segurança dos gates; corrigir limitações sem remover os controlos necessários.
+- Fazer autorrevisão técnica e de segurança do diff, incluindo invariantes, autorização, tenant, dados, dependências e efeitos de cleanup. Após qualquer correção, repetir os gates afetados e confirmar o estado final, sem substituir evidência do head atual por resultados antigos.
 - As mutações funcionais necessárias em QA estão autorizadas pelo processo Gerit e não exigem nova autorização funcional por capability. Essa autorização não dispensa preflight, ambiente/catálogo autorizado, isolamento, dados temporários, proteção de RLS/constraints/interceptors e cleanup determinístico. Não executar mutações em produção.
 - Executar autonomamente análise, implementação, testes, smoke autorizado, correções, commits, push, criação de PR e acompanhamento dos checks CI, dentro das permissões efetivas do executor.
 - A intervenção humana normal é a análise, aprovação e merge do PR. Não fazer merge automaticamente nem executar deploy manual sem autorização aplicável.
@@ -130,9 +132,36 @@ Na Gerit API, os gates próprios são os do ecossistema .NET: build Release, xUn
 
 ## Testes relacionais SQL Server
 
-- O repositório dispõe de configuração para testes relacionais através de `.env.sql-tests` na raiz; o ficheiro contém configuração sensível, permanece excluído pelo Git e nunca deve ser copiado, impresso, registado ou versionado.
-- Reutilizar os mecanismos e fixtures de teste SQL Server existentes. Antes de qualquer escrita, confirmar o destino efetivo da ligação e o isolamento, sem revelar connection strings ou segredos.
-- Usar somente ambientes e catálogos autorizados para testes, fixtures temporárias e cleanup determinístico; preservar dados preexistentes, RLS, constraints e interceptors. Não usar dados reais como fixtures.
-- Não alterar schema nem executar migrations fora do escopo autorizado.
-- Testes InMemory não substituem certificação relacional quando o impacto envolver persistência, integridade referencial, transações ou RLS. Executar testes relacionais reais quando necessários e autorizados para comprovar esses comportamentos.
-- A autorização funcional permanente para mutações de teste em QA não elimina preflight técnico, isolamento nem cleanup. A autorização e o uso de `tgerit` na homologação de Equipments são evidência histórica, não autorização indiscriminada para outros catálogos ou tarefas.
+- Configurações SQL locais e excluídas do Git:
+  - `.e2e.tgerit` é a configuração específica usada nas certificações relacionais/E2E autorizadas contra `tgerit`.
+  - `.env.sql-tests` é a configuração geral do opt-in local para testes SQL. O seu destino deve ser verificado em cada execução; o ficheiro já foi associado a `geritdb`, o que não autoriza por si só qualquer acesso ou mutação nessa base.
+  - Ambas podem conter credenciais. Nunca copiar, imprimir, registar, anexar, commitar ou versionar os ficheiros ou os seus valores. A presença de um ficheiro não é autorização para usar o ambiente que ele configure.
+- Os testes SQL consomem `GERIT_RLS_TEST_CONNECTIONSTRING` do processo e os atributos `SqlServerIntegrationFact`/`SqlServerIntegrationTheory` fazem skip quando o opt-in não está definido. Os testes não carregam automaticamente os ficheiros acima. Carregar a configuração apenas pelo mecanismo/launcher de opt-in existente e autorizado; não criar carregadores paralelos nem ativar SQL implicitamente.
+- Antes de executar testes relacionais, enumerar exatamente os casos selecionados e rever os respetivos fixtures, collections, operações de escrita, RLS e cleanup. Sem revelar valores, validar o servidor e `InitialCatalog` da configuração antes de abrir a ligação; no preflight conectado, confirmar `DB_NAME()` e exigir correspondência com o servidor/catálogo explicitamente autorizados para a tarefa. Se qualquer valor divergir ou não puder ser comprovado, não executar a seleção SQL.
+- Reutilizar os mecanismos e fixtures SQL Server existentes. Usar somente ambientes e catálogos autorizados para a tarefa, dados temporários controlados pela execução e cleanup determinístico. Não usar dados reais como fixtures nem escrever em catálogos operacionais por inferência.
+- Cada fixture deve comprovar ownership antes de atualizar ou remover dados. Usar chaves/identificadores reservados ou valores únicos da execução e validar as colunas que identificam o registo antes do cleanup. Uma falha parcial de setup não pode impedir a reposição/remoção da fixture; executar cleanup em `finally`, antes de libertar locks, propagar falhas de cleanup e nunca alterar um registo cuja propriedade não esteja comprovada.
+- Preferir transação e rollback quando o cenário e o provider os suportarem. Para cenários que exigem DDL, isolamento destrutivo ou dados compartilhados, usar somente fixtures/bases efémeras exclusivas já suportadas, com nome validado, ownership, verificação de destino e remoção determinística do recurso criado pela execução. Não eliminar a base configurada nem dados preexistentes.
+- Preservar RLS, constraints, foreign keys, interceptors e políticas de tenant durante os testes; não os desativar para facilitar setup ou cleanup. Não fazer `RESEED` de tabelas partilhadas nem atualizar referências de catálogo preexistentes como se fossem fixtures.
+- Não alterar schema nem executar migrations fora do escopo autorizado. Testes InMemory não substituem certificação relacional quando o impacto envolver persistência, integridade referencial, transações ou RLS; executar testes relacionais reais quando necessários e autorizados para comprovar esses comportamentos. Um teste SQL ignorado por falta de opt-in não é evidência relacional.
+- A autorização funcional permanente para mutações de teste em QA não elimina preflight técnico, isolamento nem cleanup. A autorização e o uso de `tgerit` nas homologações anteriores são evidência histórica, não autorização indiscriminada para outros catálogos ou tarefas.
+
+## Persistência de relacionamentos com Entity Framework Core
+
+O padrão abaixo foi validado na correção dos 33 alvos de persistência (correção inicial de Equipment e batches subsequentes):
+
+- Separar a consulta de leitura da leitura destinada a uma mutação. Consultas de detalhe/listagem sem escrita devem usar `AsNoTracking()` quando apropriado ao contrato e ao grafo retornado.
+- Para atualizar uma entidade/agregado existente, preferir uma consulta rastreada específica para escrita (por exemplo, `GetByIdForUpdateAsync`) com os filtros de tenant e exclusão lógica aplicáveis e as navegações necessárias à operação. Não reutilizar uma leitura sem tracking e depois assumir que o grafo está rastreado.
+- Aplicar a mudança à instância rastreada e às relações intencionalmente alteradas, preservando as entidades relacionadas que não fazem parte da alteração. Persistir pelo `SaveChangesAsync` já usado pelo repositório/Unit of Work.
+- Evitar `DbSet.Update` sobre um agregado detached quando isso marcar indiscriminadamente o grafo como modificado e puder sobrescrever foreign keys, traduções ou estado de entidades relacionadas. Não é uma proibição geral de `Update`: só o usar quando o estado completo do grafo for deliberadamente a fonte da verdade e houver validação/testes de que campos e relações não enviados não são apagados ou atualizados.
+- Preservar invariantes de domínio, auditoria, identidade, tenant, soft delete e integridade referencial. Quando a operação alterar várias entidades e o contrato exigir atomicidade, manter a transação e o caminho de persistência existentes; não introduzir persistência parcial nem atualizar entidades relacionadas só para anexá-las ao contexto.
+- Escolher tracking, includes, attach ou update conforme o comportamento efetivo da operação e os call sites. Validar regressões relacionais com o provider real quando a mudança afetar tracking, foreign keys, transações ou RLS; InMemory isoladamente não comprova a semântica do SQL Server.
+
+## Certificação de Pull Requests
+
+Antes de declarar um PR pronto para merge humano:
+
+- Confirmar o repositório, branch base, branch head, SHA exato do head e working tree. Rever o diff efetivo `base...head`, a lista de ficheiros e o escopo autorizado; não inferir escopo apenas pelo título ou pela descrição.
+- Confirmar que Build, Tests, Code Quality, CodeQL e todos os checks obrigatórios aplicáveis concluíram com sucesso no SHA atual do PR. Checks pendentes, falhas ou pertencentes a um SHA anterior não são PASS. Identificar os workflows que não são acionados pelas regras de evento/branch sem os contornar.
+- Rever findings/alertas de segurança pertinentes ao diff, comentários de revisão e todas as review threads, incluindo estado resolvido/obsoleto. Confirmar que não há pendências acionáveis; não resolver threads artificialmente, ocultar findings ou tratar um comentário como aprovação formal.
+- Verificar `reviewDecision`, aprovação requerida e regras de proteção da branch, além do estado REST/GraphQL efetivo do PR. `mergeable`/`MERGEABLE` por si só não basta: exigir também `mergeStateStatus`/`mergeable_state` limpo (`CLEAN`/`clean`) e ausência de checks/reviews bloqueantes.
+- Reportar separadamente checks, findings, threads, decisão de revisão e mergeability. Disponibilizar para revisão humana; nunca fazer merge automaticamente.
