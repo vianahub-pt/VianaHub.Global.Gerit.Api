@@ -68,7 +68,7 @@ public static class DocumentTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "Read")
         .WithName("GetDocumentTypesPaged")
         .WithSummary("Swagger.Endpoint.DocumentType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

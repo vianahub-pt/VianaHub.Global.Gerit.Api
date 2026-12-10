@@ -19,9 +19,19 @@ select * from dbo.SubscriptionPlans;
 select * from dbo.SubscriptionPlanTranslations;
 
 --------------------------------------------
-select * from dbo.Actions;
-select * from dbo.Resources where name like '%Visit%';
 select * from dbo.Roles;
+select * from dbo.Resources;
+select * from dbo.Actions;
+select * from dbo.RolePermissions order by id, RoleId, ResourceId, ActionId;
+
+ 
+
+/*
+
+Delete dbo.RolePermissions where id >=1;
+TRUNCATE TABLE RolePermissions;
+
+*/
 
 --------------------------------------------
 select * from dbo.Tenants;
@@ -72,7 +82,7 @@ select * from dbo.Vehicles;					--
 select * from dbo.FileTypes;
 
 
-select * from dbo.RolePermissions;
+
 select * from dbo.JwtKeys;
 select * from dbo.JobDefinitions;
 

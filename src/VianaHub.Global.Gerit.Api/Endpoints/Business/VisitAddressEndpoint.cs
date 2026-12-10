@@ -24,7 +24,7 @@ public static class VisitAddressEndpoint
             var response = await appService.GetAllAsync(visitId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "Read")
         .WithName("GetVisitAddresses")
         .WithSummary("Swagger.Endpoint.VisitAddress.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -37,7 +37,7 @@ public static class VisitAddressEndpoint
             var response = await appService.GetByIdAsync(visitId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "Read")
         .WithName("GetVisitAddressById")
         .WithSummary("Swagger.Endpoint.VisitAddress.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -51,7 +51,7 @@ public static class VisitAddressEndpoint
             var response = await appService.GetPagedAsync(visitId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "Read")
         .WithName("GetVisitAddressesPaged")
         .WithSummary("Swagger.Endpoint.VisitAddress.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -145,7 +145,7 @@ public static class VisitAddressEndpoint
             var success = await appService.BulkUploadAsync(visitId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAddresses", "Import")
         .WithName("BulkUploadVisitAddresses")
         .WithSummary("Swagger.Endpoint.VisitAddress.BulkUpload.Summary")
         .DisableAntiforgery()

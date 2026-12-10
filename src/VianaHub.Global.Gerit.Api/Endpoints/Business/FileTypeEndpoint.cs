@@ -21,7 +21,7 @@ public static class FileTypeEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "Read")
         .WithName("GetFileTypes")
         .WithSummary("Swagger.Endpoint.FileType.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class FileTypeEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "Read")
         .WithName("GetFileTypeById")
         .WithSummary("Swagger.Endpoint.FileType.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class FileTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "Read")
         .WithName("GetFileTypesPaged")
         .WithSummary("Swagger.Endpoint.FileType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -147,7 +147,7 @@ public static class FileTypeEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "FileTypes", "Import")
         .WithName("BulkUploadFileTypes")
         .WithSummary("Swagger.Endpoint.FileType.BulkUpload.Summary")
         .DisableAntiforgery()

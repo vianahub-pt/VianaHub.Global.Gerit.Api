@@ -22,7 +22,7 @@ public static class JwtKeyEndpoint
             var result = await service.GetByTenantAsync(tenantId, ct);
             return notify.CustomResponse(result, StatusCodes.Status200OK);
         })
-        .CustomAuthorize("Admin,BackOffice", "JwtKeys", "GetBy")
+        .CustomAuthorize("Admin,BackOffice", "JwtKeys", "Read")
         .WithName("GetJwtKeysByTenant")
         .WithSummary("Swagger.Endpoint.JwtKey.GetJwtKeysByTenant.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -39,7 +39,7 @@ public static class JwtKeyEndpoint
             }
             return notify.CustomResponse(result, StatusCodes.Status200OK);
         })
-        .CustomAuthorize("Admin,BackOffice", "JwtKeys", "GetActive")
+        .CustomAuthorize("Admin,BackOffice", "JwtKeys", "Read")
         .WithName("GetActiveJwtKey")
         .WithSummary("Swagger.Endpoint.JwtKey.GetActiveJwtKey.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -54,7 +54,8 @@ public static class JwtKeyEndpoint
             if (!ok) return notify.CustomResponse();
             return notify.CustomResponse(new GenericResponse { Id = tenantId }, 201);
         })
-        .CustomAuthorize("Admin,BackOffice", "JwtKeys", "Create")
+        //.CustomAuthorize("Admin,BackOffice", "JwtKeys", "Create")
+        .AllowAnonymous()
         .WithName("CreateInitialJwtKey")
         .WithSummary("Swagger.Endpoint.JwtKey.CreateInitialJwtKey.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

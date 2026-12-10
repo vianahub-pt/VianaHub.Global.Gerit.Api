@@ -22,7 +22,7 @@ public static class RolePermissionEndpoint
             var result = await appService.GetAllAsync(ct);
             return notify.CustomResponse(result, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "Read")
         .WithName("GetAllRolePermissions")
         .WithSummary("Swagger.Endpoint.RolePermission.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class RolePermissionEndpoint
             var result = await appService.GetByIdAsync(roleId, resourceId, actionId, ct);
             return notify.CustomResponse(result, result != null ? 200 : 404);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "Read")
         .WithName("GetRolePermissionById")
         .WithSummary("Swagger.Endpoint.RolePermission.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class RolePermissionEndpoint
             var result = await appService.GetByRoleAsync(roleId, ct);
             return notify.CustomResponse(result, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "Read")
         .WithName("GetRolePermissionsByRole")
         .WithSummary("Swagger.Endpoint.RolePermission.GetByRole.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -62,7 +62,7 @@ public static class RolePermissionEndpoint
             var result = await appService.GetByResourceAsync(resourceId, ct);
             return notify.CustomResponse(result, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "Read")
         .WithName("GetRolePermissionsByResource")
         .WithSummary("Swagger.Endpoint.RolePermission.GetByResource.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -115,7 +115,7 @@ public static class RolePermissionEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "RolePermissions", "Import")
         .WithName("BulkUploadRolePermission")
         .WithSummary("Swagger.Endpoint.RolePermission.BulkUpload.Summary")
         .DisableAntiforgery()

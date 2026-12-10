@@ -21,7 +21,7 @@ public static class EmployeeAddressEndpoint
             var response = await appService.GetAllAsync(employeeId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "Read")
         .WithName("GetEmployeeAddresses")
         .WithSummary("Swagger.Endpoint.EmployeeAddress.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class EmployeeAddressEndpoint
             var response = await appService.GetByIdAsync(employeeId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "Read")
         .WithName("GetEmployeeAddressById")
         .WithSummary("Swagger.Endpoint.EmployeeAddress.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class EmployeeAddressEndpoint
             var response = await appService.GetPagedAsync(employeeId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "Read")
         .WithName("GetEmployeeAddressesPaged")
         .WithSummary("Swagger.Endpoint.EmployeeAddress.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -142,7 +142,7 @@ public static class EmployeeAddressEndpoint
             var success = await appService.BulkUploadAsync(employeeId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeAddresses", "Import")
         .WithName("BulkUploadEmployeeAddresses")
         .WithSummary("Swagger.Endpoint.EmployeeAddress.BulkUpload.Summary")
         .DisableAntiforgery()

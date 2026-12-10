@@ -21,7 +21,7 @@ public static class ClientFiscalDataEndpoint
             var response = await appService.GetAllAsync(clientId, ct);
             return notify.CustomResponse(response);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "Read")
         .WithName("GetClientFiscalData")
         .WithSummary("Swagger.Endpoint.ClientFiscalData.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class ClientFiscalDataEndpoint
             var response = await appService.GetByIdAsync(clientId, id, ct);
             return notify.CustomResponse(response);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "Read")
         .WithName("GetClientFiscalDataById")
         .WithSummary("Swagger.Endpoint.ClientFiscalData.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class ClientFiscalDataEndpoint
             var response = await appService.GetPagedAsync(clientId, request, ct);
             return notify.CustomResponse(response);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "Read")
         .WithName("GetClientFiscalDataPaged")
         .WithSummary("Swagger.Endpoint.ClientFiscalData.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -144,7 +144,7 @@ public static class ClientFiscalDataEndpoint
             var success = await appService.BulkUploadAsync(clientId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientFiscalData", "Import")
         .WithName("BulkUploadClientFiscalData")
         .WithSummary("Swagger.Endpoint.ClientFiscalData.BulkUpload.Summary")
         .DisableAntiforgery()
