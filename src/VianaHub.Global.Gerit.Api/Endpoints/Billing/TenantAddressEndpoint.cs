@@ -21,7 +21,7 @@ public static class TenantAddressEndpoint
             var response = await appService.GetByTenantIdAsync(tenantId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantAddress", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantAddress", "Read")
         .WithName("GetTenantAddresses")
         .WithSummary("Swagger.Endpoint.TenantAddress.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class TenantAddressEndpoint
             var response = await appService.GetByIdAsync(tenantId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantAddress", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantAddress", "Read")
         .WithName("GetTenantAddressById")
         .WithSummary("Swagger.Endpoint.TenantAddress.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class TenantAddressEndpoint
             var response = await appService.GetPagedAsync(tenantId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantAddress", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantAddress", "Read")
         .WithName("GetTenantAddressesPaged")
         .WithSummary("Swagger.Endpoint.TenantAddress.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

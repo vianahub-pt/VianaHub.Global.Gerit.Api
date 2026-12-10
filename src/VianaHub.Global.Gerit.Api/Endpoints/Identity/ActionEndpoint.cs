@@ -25,7 +25,7 @@ public static class ActionEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Actions", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Actions", "Read")
         .WithName("GetAllActions")
         .WithSummary("Swagger.Endpoint.Action.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -38,7 +38,7 @@ public static class ActionEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Actions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Actions", "Read")
         .WithName("GetActionById")
         .WithSummary("Swagger.Endpoint.Action.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -52,7 +52,7 @@ public static class ActionEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Actions", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Actions", "Read")
         .WithName("GetActionsPaged")
         .WithSummary("Swagger.Endpoint.Action.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -148,7 +148,7 @@ public static class ActionEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Actions", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Actions", "Import")
         .WithName("BulkUploadAction")
         .WithSummary("Swagger.Endpoint.Action.BulkUpload.Summary")
         .DisableAntiforgery()

@@ -34,7 +34,7 @@ public static class TenantContactPersonEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "Read")
         .WithName("GetTenantContactById")
         .WithSummary("Swagger.Endpoint.TenantContactPerson.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -62,7 +62,7 @@ public static class TenantContactPersonEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "Read")
         .WithName("GetTenantContactsPaged")
         .WithSummary("Swagger.Endpoint.TenantContactPerson.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

@@ -36,7 +36,7 @@ public static class VisitAttachmentEndpoint
             var response = await appService.GetByIdAsync(visitId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "Read")
         .WithName("GetVisitAttachmentById")
         .WithSummary("Swagger.Endpoint.VisitAttachment.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -50,7 +50,7 @@ public static class VisitAttachmentEndpoint
             var response = await appService.GetPagedAsync(visitId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "Read")
         .WithName("GetVisitAttachmentsPaged")
         .WithSummary("Swagger.Endpoint.VisitAttachment.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -63,7 +63,7 @@ public static class VisitAttachmentEndpoint
             var response = await appService.GetPrimaryByVisitIdAsync(visitId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "Read")
         .WithName("GetPrimaryVisitAttachment")
         .WithSummary("Swagger.Endpoint.VisitAttachment.GetPrimaryByVisitId.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -166,7 +166,7 @@ public static class VisitAttachmentEndpoint
             var response = await appService.GetByPublicIdAsync(publicId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "Read")
         .WithName("GetVisitAttachmentByPublicId")
         .WithSummary("Swagger.Endpoint.VisitAttachment.GetByPublicId.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

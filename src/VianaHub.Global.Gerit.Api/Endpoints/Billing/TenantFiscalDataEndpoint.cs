@@ -21,7 +21,7 @@ public static class TenantFiscalDataEndpoint
             var response = await appService.GetByTenantIdAsync(tenantId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantFiscalData", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantFiscalData", "Read")
         .WithName("GetTenantFiscalData")
         .WithSummary("Swagger.Endpoint.TenantFiscalData.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class TenantFiscalDataEndpoint
             var response = await appService.GetByIdAsync(tenantId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantFiscalData", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantFiscalData", "Read")
         .WithName("GetTenantFiscalDataById")
         .WithSummary("Swagger.Endpoint.TenantFiscalData.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class TenantFiscalDataEndpoint
             var response = await appService.GetPagedAsync(tenantId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantFiscalData", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantFiscalData", "Read")
         .WithName("GetTenantFiscalDataPaged")
         .WithSummary("Swagger.Endpoint.TenantFiscalData.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

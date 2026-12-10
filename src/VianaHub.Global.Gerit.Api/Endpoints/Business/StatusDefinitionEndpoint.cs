@@ -68,7 +68,7 @@ public static class StatusDefinitionEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "Read")
         .WithName("GetStatusDefinitionsPaged")
         .WithSummary("Swagger.Endpoint.StatusDefinition.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

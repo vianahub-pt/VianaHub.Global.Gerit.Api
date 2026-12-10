@@ -21,7 +21,7 @@ public static class EmployeeContactPersonEndpoint
             var response = await appService.GetAllAsync(employeeId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "Read")
         .WithName("GetEmployeeContacts")
         .WithSummary("Swagger.Endpoint.EmployeeContactPerson.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class EmployeeContactPersonEndpoint
             var response = await appService.GetByIdAsync(employeeId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "Read")
         .WithName("GetEmployeeContactById")
         .WithSummary("Swagger.Endpoint.EmployeeContactPerson.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class EmployeeContactPersonEndpoint
             var response = await appService.GetPagedAsync(employeeId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "Read")
         .WithName("GetEmployeeContactsPaged")
         .WithSummary("Swagger.Endpoint.EmployeeContactPerson.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -143,7 +143,7 @@ public static class EmployeeContactPersonEndpoint
             var success = await appService.BulkUploadAsync(employeeId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeContactPersons", "Import")
         .WithName("BulkUploadEmployeeContacts")
         .WithSummary("Swagger.Endpoint.EmployeeContactPerson.BulkUpload.Summary")
         .DisableAntiforgery()

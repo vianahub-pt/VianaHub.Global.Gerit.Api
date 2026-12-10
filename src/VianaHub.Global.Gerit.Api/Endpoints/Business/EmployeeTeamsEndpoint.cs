@@ -21,7 +21,7 @@ public static class EmployeeTeamsEndpoint
             var response = await appService.GetAllAsync(employeeId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "Read")
         .WithName("GetEmployeeTeams")
         .WithSummary("Swagger.Endpoint.EmployeeTeams.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class EmployeeTeamsEndpoint
             var response = await appService.GetByIdAsync(employeeId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "Read")
         .WithName("GetEmployeeTeamById")
         .WithSummary("Swagger.Endpoint.EmployeeTeams.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class EmployeeTeamsEndpoint
             var response = await appService.GetPagedAsync(employeeId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "Read")
         .WithName("GetEmployeeTeamsPaged")
         .WithSummary("Swagger.Endpoint.EmployeeTeams.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -142,7 +142,7 @@ public static class EmployeeTeamsEndpoint
             var success = await appService.BulkUploadAsync(employeeId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EmployeeTeam", "Import")
         .WithName("BulkUploadEmployeeTeams")
         .WithSummary("Swagger.Endpoint.EmployeeTeams.BulkUpload.Summary")
         .DisableAntiforgery()

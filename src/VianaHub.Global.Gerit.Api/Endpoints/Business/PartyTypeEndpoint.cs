@@ -68,7 +68,7 @@ public static class PartyTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "Read")
         .WithName("GetPartyTypesPaged")
         .WithSummary("Swagger.Endpoint.PartyType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

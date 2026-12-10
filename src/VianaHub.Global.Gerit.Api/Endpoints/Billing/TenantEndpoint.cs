@@ -22,7 +22,7 @@ public static class TenantEndpoint
             var result = await appService.GetAllAsync(ct);
             return notify.CustomResponse(result);
         })
-        .CustomAuthorize("Admin,BackOffice", "Tenants", "GetAll")
+        .CustomAuthorize("Admin,BackOffice", "Tenants", "Read")
         .WithName("GetAllTenants")
         .WithSummary("Swagger.Endpoint.Tenant.GetAll.Summary")
         .Produces<ErrorResponse>(StatusCodes.Status403Forbidden)
@@ -35,7 +35,7 @@ public static class TenantEndpoint
             var result = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(result);
         })
-        .CustomAuthorize("Admin,BackOffice", "Tenants", "GetBy")
+        .CustomAuthorize("Admin,BackOffice", "Tenants", "Read")
         .WithName("GetTenantById")
         .WithSummary("Swagger.Endpoint.Tenant.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class TenantEndpoint
             var result = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(result);
         })
-        .CustomAuthorize("Admin,BackOffice", "Tenants", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice", "Tenants", "Read")
         .WithName("GetPagedTenants")
         .WithSummary("Swagger.Endpoint.Tenant.GetPaged.Summary")
         .Produces<ErrorResponse>(StatusCodes.Status403Forbidden)
@@ -153,7 +153,7 @@ public static class TenantEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice", "Tenants", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice", "Tenants", "Import")
         .WithName("BulkUploadTenants")
         .WithSummary("Swagger.Endpoint.Tenant.BulkUpload.Summary")
         .DisableAntiforgery()

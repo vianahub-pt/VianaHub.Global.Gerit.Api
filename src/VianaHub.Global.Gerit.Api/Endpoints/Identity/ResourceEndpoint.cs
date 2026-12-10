@@ -22,7 +22,7 @@ public static class ResourceEndpoint
             var resources = await appService.GetAllAsync(ct);
             return notify.CustomResponse(resources, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "Read")
         .WithName("GetAllResources")
         .WithSummary("Swagger.Endpoint.Resource.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class ResourceEndpoint
             var resource = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(resource, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "Read")
         .WithName("GetResourceById")
         .WithSummary("Swagger.Endpoint.Resource.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class ResourceEndpoint
             var resources = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(resources, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "Read")
         .WithName("GetPagedResources")
         .WithSummary("Swagger.Endpoint.Resource.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -143,7 +143,7 @@ public static class ResourceEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Resources", "Import")
         .WithName("BulkUploadResources")
         .WithSummary("Swagger.Endpoint.Resource.BulkUpload.Summary")
         .DisableAntiforgery()

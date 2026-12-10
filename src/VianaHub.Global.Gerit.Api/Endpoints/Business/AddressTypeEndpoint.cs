@@ -21,7 +21,7 @@ public static class AddressTypeEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "Read")
         .WithName("GetAddressTypes")
         .WithSummary("Swagger.Endpoint.AddressType.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class AddressTypeEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "Read")
         .WithName("GetAddressTypeById")
         .WithSummary("Swagger.Endpoint.AddressType.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class AddressTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "Read")
         .WithName("GetAddressTypesPaged")
         .WithSummary("Swagger.Endpoint.AddressType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -147,7 +147,7 @@ public static class AddressTypeEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AddressTypes", "Import")
         .WithName("BulkUploadAddressTypes")
         .WithSummary("Swagger.Endpoint.AddressType.BulkUpload.Summary")
         .DisableAntiforgery()

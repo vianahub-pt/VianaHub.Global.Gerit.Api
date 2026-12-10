@@ -367,20 +367,22 @@ BEGIN TRY
     DECLARE @ActionSeed TABLE (Name NVARCHAR(50) PRIMARY KEY, Description NVARCHAR(500) NOT NULL);
     INSERT INTO @ActionSeed (Name, Description)
     VALUES
-        (N'GetAll', N'Obter todos os registos.'),
-        (N'GetBy', N'Obter um registo por identificador ou criterio.'),
-        (N'GetPaged', N'Obter uma lista paginada com filtros.'),
-        (N'Create', N'Criar um novo registo.'),
-        (N'Update', N'Atualizar um registo existente.'),
-        (N'Activate', N'Ativar um registo.'),
-        (N'Deactivate', N'Desativar um registo.'),
-        (N'Delete', N'Eliminar logicamente um registo.'),
-        (N'BulkUpload', N'Efetuar cadastro em massa de registos.'),
-        (N'Execute', N'Executar uma acao especifica.'),
-        (N'GetActive', N'Obter registos ativos.'),
-        (N'GetExpiring', N'Obter registos proximos da expiracao.'),
-        (N'Cancel', N'Cancelar uma operacao ou entidade.'),
-        (N'Renew', N'Renovar um contrato, assinatura ou entidade.');
+        (N'Activate', N'Ativar registro'),
+        (N'Approve', N'Aprovar solicitação'),
+        (N'Archive', N'Arquivar registro'),
+        (N'Cancel', N'Cancelar processo ou contrato'),
+        (N'Create', N'Criar registros'),
+        (N'Deactivate', N'Desativar registro'),
+        (N'Delete', N'Remover registros'),
+        (N'Execute', N'Executar processo'),
+        (N'Export', N'Exportação de dados'),
+		(N'Import', N'Importação em massa'),
+        (N'Read', N'Consultar dados'),
+        (N'Reject', N'Rejeitar solicitação'),
+        (N'Renew', N'Renovar contrato ou assinatura'),
+        (N'Restore', N'Restaurar registro'),
+		(N'Revoke', N'Revogar credencial ou autorização'),
+        (N'Update', N'Alterar registros');
 
     UPDATE a SET a.Description = s.Description, a.IsActive = 1, a.ModifiedBy = @SeedActorId, a.ModifiedAt = @UtcNow
     FROM dbo.Actions a INNER JOIN @ActionSeed s ON s.Name = a.Name WHERE a.IsDeleted = 0;
@@ -611,11 +613,11 @@ BEGIN TRY
         CancelAtPeriodEnd, CanceledAt, CancellationReason, StripeCustomerId,
         IsActive, IsDeleted, CreatedBy, CreatedAt)
     SELECT @DemoTenantId, sd.Id, d.Id, p.Id,
-           N'sub_demo_std_2026', 49.90, N'MONTHLY', N'EUR',
-           DATETIME2FROMPARTS(2026, 1, 1, 0, 0, 0, 0, 0),
-           DATETIME2FROMPARTS(2026, 12, 31, 23, 59, 59, 0, 0),
+           N'sub_demo_std_2099', 49.90, N'MONTHLY', N'EUR',
+           DATETIME2FROMPARTS(2099, 1, 1, 0, 0, 0, 0, 0),
+           DATETIME2FROMPARTS(2099, 12, 31, 23, 59, 59, 0, 0),
            DATETIME2FROMPARTS(2025, 12, 15, 0, 0, 0, 0, 0),
-           DATETIME2FROMPARTS(2026, 1, 14, 23, 59, 59, 0, 0),
+           DATETIME2FROMPARTS(2099, 1, 14, 23, 59, 59, 0, 0),
            0, NULL, NULL, N'cus_demo_gerit_001',
            1, 0, @SeedActorId, @UtcNow
     FROM dbo.SubscriptionPlans p
@@ -637,8 +639,9 @@ BEGIN TRY
     );
     INSERT INTO @UserSeed (Name, Email, NormalizedEmail, EmailConfirmed, PhoneNumber, PhoneNumberConfirmed, UrlImage)
     VALUES
-        (N'Dener Viana', N'viana.dener@gmail.com', N'VIANA.DENER@GMAIL.COM', 1, N'960268353', 0, N'www.gerit.pt/users/viana.dener.jpg'),
-        (N'Admin', N'admin@geritapp.com', N'ADMIN@GERITAPP.COM', 1, NULL, 0, NULL);
+        (N'Dener Viana', N'viana.dener@gmail.com', N'VIANA.DENER@GMAIL.COM', 1, N'960268353', 0, NULL),
+		(N'Francisco Leite', N'mail@franciscoleite.com', N'MAIL@FRANCISCOLEITE.COM', 1, N'916242904', 0, NULL),
+        (N'Tester', N'tester@gerit.com', N'TESTER@GERIT.COM', 1, NULL, 0, NULL);
 
     UPDATE u SET u.Name = s.Name, u.Email = s.Email, u.EmailConfirmed = s.EmailConfirmed,
         u.PhoneNumber = s.PhoneNumber, u.PhoneNumberConfirmed = s.PhoneNumberConfirmed,
@@ -678,8 +681,7 @@ BEGIN TRY
         (N'BackOffice', N'Acesso a operacoes internas e administrativas.'),
         (N'Manager', N'Gestao de equipas, clientes e operacoes.'),
         (N'Operator', N'Execucao de tarefas operacionais.'),
-        (N'User', N'Acesso basico ao sistema.'),
-        (N'SuperAdmin', N'Acesso total ao sistema e configuracoes avancadas.');
+        (N'User', N'Acesso basico ao sistema.');
 
     INSERT INTO dbo.Roles (TenantId, Name, Description, IsActive, IsDeleted, CreatedBy, CreatedAt)
     SELECT @DemoTenantId, s.Name, s.Description, 1, 0, @SeedActorId, @UtcNow
@@ -687,43 +689,8 @@ BEGIN TRY
     WHERE NOT EXISTS (SELECT 1 FROM dbo.Roles r WHERE r.TenantId = @DemoTenantId AND r.Name = s.Name AND r.IsDeleted = 0);
 
     /* =========================================================
-       19. ROLE PERMISSIONS
+       19. PERMISSIONS
        ========================================================= */
-
-    -- BackOffice: acesso total
-    ;WITH BackOfficeRole AS (
-        SELECT r.Id AS RoleId FROM dbo.Roles r WHERE r.TenantId = @DemoTenantId AND r.Name = N'BackOffice' AND r.IsDeleted = 0
-    )
-    INSERT INTO dbo.RolePermissions (TenantId, RoleId, ResourceId, ActionId)
-    SELECT @DemoTenantId, bor.RoleId, res.Id, act.Id
-    FROM BackOfficeRole bor
-    CROSS JOIN dbo.Resources res CROSS JOIN dbo.Actions act
-    WHERE res.IsActive = 1 AND res.IsDeleted = 0 AND act.IsActive = 1 AND act.IsDeleted = 0
-      AND NOT EXISTS (SELECT 1 FROM dbo.RolePermissions rp WHERE rp.TenantId = @DemoTenantId AND rp.RoleId = bor.RoleId AND rp.ResourceId = res.Id AND rp.ActionId = act.Id);
-
-    -- Manager: acesso de gestao (clientes, visitas, equipas, colaboradores, veiculos, equipamentos)
-    DECLARE @ManagerResources TABLE (ResourceName NVARCHAR(50) PRIMARY KEY);
-    INSERT INTO @ManagerResources (ResourceName)
-    VALUES
-        (N'Clients'),(N'ClientAddresses'),(N'ClientContactPersons'),(N'ClientDocuments'),(N'ClientFiscalData'),
-        (N'Visits'),(N'VisitContactPersons'),(N'VisitAddresses'),
-        (N'VisitTeams'),(N'VisitTeamEmployee'),(N'VisitTeamVehicles'),(N'VisitTeamEquipments'),
-        (N'VisitTeamFunctions'),(N'VisitAttachments'),
-        (N'Teams'),(N'Employees'),(N'EmployeeContactPersons'),(N'EmployeeAddresses'),
-        (N'EmployeeFiscalData'),(N'EmployeeTeam'),
-        (N'EquipmentTypes'),(N'Equipments'),(N'Vehicles');
-
-    ;WITH ManagerRole AS (
-        SELECT r.Id AS RoleId FROM dbo.Roles r WHERE r.TenantId = @DemoTenantId AND r.Name = N'Manager' AND r.IsDeleted = 0
-    )
-    INSERT INTO dbo.RolePermissions (TenantId, RoleId, ResourceId, ActionId)
-    SELECT @DemoTenantId, mr.RoleId, res.Id, act.Id
-    FROM ManagerRole mr
-    CROSS JOIN @ManagerResources mr2
-    INNER JOIN dbo.Resources res ON res.Name = mr2.ResourceName AND res.IsDeleted = 0
-    CROSS JOIN dbo.Actions act
-    WHERE act.IsActive = 1 AND act.IsDeleted = 0
-      AND NOT EXISTS (SELECT 1 FROM dbo.RolePermissions rp WHERE rp.TenantId = @DemoTenantId AND rp.RoleId = mr.RoleId AND rp.ResourceId = res.Id AND rp.ActionId = act.Id);
 
     /* =========================================================
        20. USER ROLES
@@ -734,8 +701,9 @@ BEGIN TRY
         FROM @UserSeed s
         INNER JOIN dbo.Users u ON u.TenantId = @DemoTenantId AND u.NormalizedEmail = s.NormalizedEmail AND u.IsDeleted = 0
         INNER JOIN dbo.Roles r ON r.TenantId = @DemoTenantId AND r.IsDeleted = 0
-        WHERE (s.Email = N'viana.dener@gmail.com' AND r.Name = N'BackOffice')
-           OR (s.Email = N'admin@geritapp.com' AND r.Name = N'Manager')
+        WHERE (s.Email = N'viana.dener@gmail.com' AND r.Name = N'Admin')
+		   OR (s.Email = N'mail@franciscoleite.com' AND r.Name = N'BackOffice')
+           OR (s.Email = N'tester@gerit.com' AND r.Name = N'Operator')
     )
     INSERT INTO dbo.UserRoles (TenantId, UserId, RoleId)
     SELECT @DemoTenantId, tu.UserId, tu.RoleId FROM TargetUsers tu

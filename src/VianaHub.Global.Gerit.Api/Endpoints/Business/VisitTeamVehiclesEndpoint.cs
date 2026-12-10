@@ -22,7 +22,7 @@ public static class VisitTeamVehiclesEndpoint
             var response = await appService.GetAllAsync(visitTeamId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "Read")
         .WithName("GetVisitTeamVehicles")
         .WithSummary("Swagger.Endpoint.VisitTeamVehicle.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class VisitTeamVehiclesEndpoint
             var response = await appService.GetByIdAsync(visitTeamId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "Read")
         .WithName("GetVisitTeamVehicleById")
         .WithSummary("Swagger.Endpoint.VisitTeamVehicle.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class VisitTeamVehiclesEndpoint
             var response = await appService.GetPagedAsync(visitTeamId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "Read")
         .WithName("GetVisitTeamVehiclesPaged")
         .WithSummary("Swagger.Endpoint.VisitTeamVehicle.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -143,7 +143,7 @@ public static class VisitTeamVehiclesEndpoint
             var success = await appService.BulkUploadAsync(visitTeamId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamVehicles", "Import")
         .WithName("BulkUploadVisitTeamVehicles")
         .WithSummary("Swagger.Endpoint.VisitTeamVehicle.BulkUpload.Summary")
         .DisableAntiforgery()

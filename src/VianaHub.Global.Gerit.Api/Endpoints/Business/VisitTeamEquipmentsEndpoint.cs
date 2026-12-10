@@ -21,7 +21,7 @@ public static class VisitTeamEquipmentsEndpoint
             var response = await appService.GetAllAsync(visitTeamId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "Read")
         .WithName("GetVisitTeamEquipments")
         .WithSummary("Swagger.Endpoint.VisitTeamEquipment.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class VisitTeamEquipmentsEndpoint
             var response = await appService.GetByIdAsync(visitTeamId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "Read")
         .WithName("GetVisitTeamEquipmentById")
         .WithSummary("Swagger.Endpoint.VisitTeamEquipment.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class VisitTeamEquipmentsEndpoint
             var response = await appService.GetPagedAsync(visitTeamId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "Read")
         .WithName("GetVisitTeamEquipmentsPaged")
         .WithSummary("Swagger.Endpoint.VisitTeamEquipment.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -142,7 +142,7 @@ public static class VisitTeamEquipmentsEndpoint
             var success = await appService.BulkUploadAsync(visitTeamId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamEquipments", "Import")
         .WithName("BulkUploadVisitTeamEquipments")
         .WithSummary("Swagger.Endpoint.VisitTeamEquipment.BulkUpload.Summary")
         .DisableAntiforgery()

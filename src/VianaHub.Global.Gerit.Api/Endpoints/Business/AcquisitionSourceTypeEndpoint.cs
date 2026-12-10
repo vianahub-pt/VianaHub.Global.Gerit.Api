@@ -21,7 +21,7 @@ public static class AcquisitionSourceTypeEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "Read")
         .WithName("GetAcquisitionSourceTypes")
         .WithSummary("Swagger.Endpoint.AcquisitionSourceType.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class AcquisitionSourceTypeEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "Read")
         .WithName("GetAcquisitionSourceTypeById")
         .WithSummary("Swagger.Endpoint.AcquisitionSourceType.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class AcquisitionSourceTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "Read")
         .WithName("GetAcquisitionSourceTypesPaged")
         .WithSummary("Swagger.Endpoint.AcquisitionSourceType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -147,7 +147,7 @@ public static class AcquisitionSourceTypeEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "AcquisitionSourceTypes", "Import")
         .WithName("BulkUploadAcquisitionSourceTypes")
         .WithSummary("Swagger.Endpoint.AcquisitionSourceType.BulkUpload.Summary")
         .DisableAntiforgery()
