@@ -32,7 +32,7 @@ public static class StatusDomainEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "Read")
         .WithName("GetStatusDomains")
         .WithSummary("Swagger.Endpoint.StatusDomain.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class StatusDomainEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "Read")
         .WithName("GetStatusDomainById")
         .WithSummary("Swagger.Endpoint.StatusDomain.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -68,7 +68,7 @@ public static class StatusDomainEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "Read")
         .WithName("GetStatusDomainsPaged")
         .WithSummary("Swagger.Endpoint.StatusDomain.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -185,7 +185,7 @@ public static class StatusDomainEndpoint
             var translationId = await appService.CreateTranslationAsync(id, request, ct);
             return notify.CustomResponse(new GenericResponse { Id = translationId }, 201);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "CreateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomainTranslations", "Create")
         .WithName("CreateStatusDomainTranslation")
         .WithSummary("Swagger.Endpoint.StatusDomain.CreateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -207,7 +207,7 @@ public static class StatusDomainEndpoint
             var updated = await appService.UpdateTranslationAsync(id, translationId, request, ct);
             return notify.CustomResponse(updated, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "UpdateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomainTranslations", "Update")
         .WithName("UpdateStatusDomainTranslation")
         .WithSummary("Swagger.Endpoint.StatusDomain.UpdateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -228,7 +228,7 @@ public static class StatusDomainEndpoint
             await appService.DeleteTranslationAsync(id, translationId, ct);
             return notify.CustomResponse();
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomains", "DeleteTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDomainTranslations", "Delete")
         .WithName("DeleteStatusDomainTranslation")
         .WithSummary("Swagger.Endpoint.StatusDomain.DeleteTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

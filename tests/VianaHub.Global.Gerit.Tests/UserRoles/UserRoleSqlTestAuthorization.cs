@@ -34,7 +34,7 @@ internal sealed record UserRoleSqlTestAuthorization(int ActorUserId, IReadOnlyDi
             INSERT dbo.RolePermissions (TenantId, RoleId, ResourceId, ActionId)
             SELECT @tenant, @adminRole, resource.Id, action.Id
             FROM (SELECT TOP (1) Id FROM dbo.Resources WHERE Name=N'UserRoles' AND IsActive=1 AND IsDeleted=0 ORDER BY Id) resource
-            CROSS JOIN (SELECT Id FROM dbo.Actions WHERE Name IN (N'Create',N'Update',N'Delete',N'BulkUpload') AND IsActive=1 AND IsDeleted=0) action;
+            CROSS JOIN (SELECT Id FROM dbo.Actions WHERE Name IN (N'Create',N'Update',N'Delete',N'Import') AND IsActive=1 AND IsDeleted=0) action;
             """;
         var insertedPermissions = await command.ExecuteNonQueryAsync();
         if (insertedPermissions != 4)

@@ -3,6 +3,7 @@ using VianaHub.Global.Gerit.Infra.Data.Context;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using VianaHub.Global.Gerit.Api.Filters;
 using VianaHub.Global.Gerit.Application.Dtos.Request.Identity.Action;
@@ -111,5 +112,32 @@ public class AuthorizationIdentityTests
         var invocation = new DefaultEndpointFilterInvocationContext(context);
         var result = await filter.InvokeAsync(invocation, _ => ValueTask.FromResult<object?>("authorized"));
         Assert.Equal("authorized", result);
+    }
+
+    [Fact]
+    public async Task ScopedTranslationPermission_DoesNotInheritParentCreateGrant()
+    {
+        var context = new DefaultHttpContext();
+        context.RequestServices = new ServiceCollection().BuildServiceProvider();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Role, "Admin"),
+            new Claim("permissions", "{\"documenttypes\":[\"create\"]}")
+        }, "Bearer"));
+        var filter = new AuthorizationFilter("Admin", "DocumentTypeTranslations", "Create",
+            NullLogger<AuthorizationFilter>.Instance, Mock.Of<ILocalizationService>());
+        var invocation = new DefaultEndpointFilterInvocationContext(context);
+
+        var denied = await filter.InvokeAsync(invocation, _ => ValueTask.FromResult<object?>("authorized"));
+        Assert.Equal(403, Assert.IsAssignableFrom<IStatusCodeHttpResult>(denied).StatusCode);
+
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Role, "Admin"),
+            new Claim("permissions", "{\"documenttypetranslations\":[\"create\"]}")
+        }, "Bearer"));
+        context.Items.Clear();
+        var allowed = await filter.InvokeAsync(invocation, _ => ValueTask.FromResult<object?>("authorized"));
+        Assert.Equal("authorized", allowed);
     }
 }

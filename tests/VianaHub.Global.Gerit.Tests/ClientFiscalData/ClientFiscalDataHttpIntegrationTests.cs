@@ -155,7 +155,7 @@ public sealed class ClientFiscalDataHttpIntegrationTests
                 new Claim(ClaimTypes.NameIdentifier, "17"),
                 new Claim(ClaimTypes.Role, "BackOffice"),
                 new Claim("tenant_id", "7"),
-                new Claim("permissions", JsonSerializer.Serialize(new Dictionary<string, string[]> { ["ClientFiscalData"] = ["GetBy"] }), JsonClaimValueTypes.Json)
+                new Claim("permissions", JsonSerializer.Serialize(new Dictionary<string, string[]> { ["ClientFiscalData"] = ["Read"] }), JsonClaimValueTypes.Json)
             };
             var token = new JwtSecurityToken("fiscal-tests", "fiscal-tests", claims, expires: DateTime.UtcNow.AddMinutes(5),
                 signingCredentials: new SigningCredentials(_key, SecurityAlgorithms.HmacSha256));

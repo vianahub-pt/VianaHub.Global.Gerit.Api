@@ -21,7 +21,7 @@ public static class VisitTeamEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "Read")
         .WithName("GetVisitTeams")
         .WithSummary("Swagger.Endpoint.VisitTeams.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class VisitTeamEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "Read")
         .WithName("GetVisitTeamById")
         .WithSummary("Swagger.Endpoint.VisitTeams.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class VisitTeamEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "Read")
         .WithName("GetVisitTeamsPaged")
         .WithSummary("Swagger.Endpoint.VisitTeams.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -142,7 +142,7 @@ public static class VisitTeamEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeams", "Import")
         .WithName("BulkUploadVisitTeams")
         .WithSummary("Swagger.Endpoint.VisitTeams.BulkUpload.Summary")
         .DisableAntiforgery()

@@ -20,104 +20,90 @@ GO
 BEGIN TRY
     BEGIN TRANSACTION;
 
-    /* =========================================================
-       1. REMOVER ROW-LEVEL SECURITY
-       ========================================================= */
+	IF EXISTS (
+	    SELECT 1
+	    FROM sys.security_policies
+	    WHERE name = 'TenantSecurityPolicy'
+	)
+	    DROP SECURITY POLICY dbo.TenantSecurityPolicy;
+	
+	IF OBJECT_ID('dbo.fn_TenantAccessPredicate', 'IF') IS NOT NULL
+	    DROP FUNCTION dbo.fn_TenantAccessPredicate;
 
-    IF EXISTS (
-        SELECT 1
-        FROM sys.security_policies
-        WHERE name = N'TenantSecurityPolicy'
-          AND schema_id = SCHEMA_ID(N'dbo')
-    )
-    BEGIN
-        DROP SECURITY POLICY dbo.TenantSecurityPolicy;
-    END;
+	IF OBJECT_ID('dbo.VisitAttachments', 'U') IS NOT NULL DROP TABLE dbo.VisitAttachments;
+	IF OBJECT_ID('dbo.VisitTeamEquipment', 'U') IS NOT NULL DROP TABLE dbo.VisitTeamEquipment;
+	IF OBJECT_ID('dbo.VisitTeamVehicle', 'U') IS NOT NULL DROP TABLE dbo.VisitTeamVehicle;
+	IF OBJECT_ID('dbo.VisitTeamEmployee', 'U') IS NOT NULL DROP TABLE dbo.VisitTeamEmployee;
+	IF OBJECT_ID('dbo.VisitTeam', 'U') IS NOT NULL DROP TABLE dbo.VisitTeam;
+	IF OBJECT_ID('dbo.VisitTeamFunctions', 'U') IS NOT NULL DROP TABLE dbo.VisitTeamFunctions;
+	IF OBJECT_ID('dbo.VisitAddresses', 'U') IS NOT NULL DROP TABLE dbo.VisitAddresses;
+	IF OBJECT_ID('dbo.VisitContactPersons', 'U') IS NOT NULL DROP TABLE dbo.VisitContactPersons;
+	IF OBJECT_ID('dbo.Visits', 'U') IS NOT NULL DROP TABLE dbo.Visits;
+	
+	IF OBJECT_ID('dbo.EmployeeTeam', 'U') IS NOT NULL DROP TABLE dbo.EmployeeTeam;
+	IF OBJECT_ID('dbo.EmployeeFiscalData', 'U') IS NOT NULL DROP TABLE dbo.EmployeeFiscalData;
+	IF OBJECT_ID('dbo.EmployeeDocuments', 'U') IS NOT NULL DROP TABLE dbo.EmployeeDocuments;
+	IF OBJECT_ID('dbo.EmployeeAddresses', 'U') IS NOT NULL DROP TABLE dbo.EmployeeAddresses;
+	IF OBJECT_ID('dbo.EmployeeContactPersons', 'U') IS NOT NULL DROP TABLE dbo.EmployeeContactPersons;
+	IF OBJECT_ID('dbo.Employees', 'U') IS NOT NULL DROP TABLE dbo.Employees;
+	
+	IF OBJECT_ID('dbo.ClientFiscalData', 'U') IS NOT NULL DROP TABLE dbo.ClientFiscalData;
+	IF OBJECT_ID('dbo.ClientDocuments', 'U') IS NOT NULL DROP TABLE dbo.ClientDocuments;
+	IF OBJECT_ID('dbo.ClientAddresses', 'U') IS NOT NULL DROP TABLE dbo.ClientAddresses;
+	IF OBJECT_ID('dbo.ClientContactPersons', 'U') IS NOT NULL DROP TABLE dbo.ClientContactPersons;
+	IF OBJECT_ID('dbo.Clients', 'U') IS NOT NULL DROP TABLE dbo.Clients;
+	
+	IF OBJECT_ID('dbo.RefreshTokens', 'U') IS NOT NULL DROP TABLE dbo.RefreshTokens;
+	IF OBJECT_ID('dbo.JwtKeys', 'U') IS NOT NULL DROP TABLE dbo.JwtKeys;
+	
+	IF OBJECT_ID('dbo.RolePermissions', 'U') IS NOT NULL DROP TABLE dbo.RolePermissions;
+	IF OBJECT_ID('dbo.UserRoles', 'U') IS NOT NULL DROP TABLE dbo.UserRoles;
+	IF OBJECT_ID('dbo.UserPreferences', 'U') IS NOT NULL DROP TABLE dbo.UserPreferences;
+	IF OBJECT_ID('dbo.Users', 'U') IS NOT NULL DROP TABLE dbo.Users;
+	IF OBJECT_ID('dbo.Roles', 'U') IS NOT NULL DROP TABLE dbo.Roles;
+	
+	IF OBJECT_ID('dbo.Equipments', 'U') IS NOT NULL DROP TABLE dbo.Equipments;
+	IF OBJECT_ID('dbo.EquipmentTypes', 'U') IS NOT NULL DROP TABLE dbo.EquipmentTypes;
+	
+	IF OBJECT_ID('dbo.Vehicles', 'U') IS NOT NULL DROP TABLE dbo.Vehicles;
+	IF OBJECT_ID('dbo.Teams', 'U') IS NOT NULL DROP TABLE dbo.Teams;
+	
+	IF OBJECT_ID('dbo.Subscriptions', 'U') IS NOT NULL DROP TABLE dbo.Subscriptions;
+	IF OBJECT_ID('dbo.SubscriptionPlanFileRules', 'U') IS NOT NULL DROP TABLE dbo.SubscriptionPlanFileRules;
+	IF OBJECT_ID('dbo.SubscriptionPlanTranslations', 'U') IS NOT NULL DROP TABLE dbo.SubscriptionPlanTranslations;
+	IF OBJECT_ID('dbo.SubscriptionPlans', 'U') IS NOT NULL DROP TABLE dbo.SubscriptionPlans;
+	
+	IF OBJECT_ID('dbo.StatusDefinitionTranslations', 'U') IS NOT NULL DROP TABLE dbo.StatusDefinitionTranslations;
+	IF OBJECT_ID('dbo.StatusDefinitions', 'U') IS NOT NULL DROP TABLE dbo.StatusDefinitions;
+	
+	IF OBJECT_ID('dbo.TenantFiscalData', 'U') IS NOT NULL DROP TABLE dbo.TenantFiscalData;
+	IF OBJECT_ID('dbo.TenantDocuments', 'U') IS NOT NULL DROP TABLE dbo.TenantDocuments;
+	IF OBJECT_ID('dbo.TenantAddresses', 'U') IS NOT NULL DROP TABLE dbo.TenantAddresses;
+	IF OBJECT_ID('dbo.TenantContactPersons', 'U') IS NOT NULL DROP TABLE dbo.TenantContactPersons;
+	IF OBJECT_ID('dbo.Tenants', 'U') IS NOT NULL DROP TABLE dbo.Tenants;
+	
+	IF OBJECT_ID('dbo.JobDefinitions', 'U') IS NOT NULL DROP TABLE dbo.JobDefinitions;
+	
+	IF OBJECT_ID('dbo.StatusDomainTranslations', 'U') IS NOT NULL DROP TABLE dbo.StatusDomainTranslations;
+	IF OBJECT_ID('dbo.StatusDomains', 'U') IS NOT NULL DROP TABLE dbo.StatusDomains;
+	
+	IF OBJECT_ID('dbo.FileTypeTranslations', 'U') IS NOT NULL DROP TABLE dbo.FileTypeTranslations;
+	IF OBJECT_ID('dbo.FileTypes', 'U') IS NOT NULL DROP TABLE dbo.FileTypes;
+	
+	IF OBJECT_ID('dbo.DocumentTypeTranslations', 'U') IS NOT NULL DROP TABLE dbo.DocumentTypeTranslations;
+	IF OBJECT_ID('dbo.DocumentTypes', 'U') IS NOT NULL DROP TABLE dbo.DocumentTypes;
+	
+	IF OBJECT_ID('dbo.AddressTypeTranslations', 'U') IS NOT NULL DROP TABLE dbo.AddressTypeTranslations;
+	IF OBJECT_ID('dbo.AddressTypes', 'U') IS NOT NULL DROP TABLE dbo.AddressTypes;
+	
+	IF OBJECT_ID('dbo.AcquisitionSourceTypeTranslations', 'U') IS NOT NULL DROP TABLE dbo.AcquisitionSourceTypeTranslations;
+	IF OBJECT_ID('dbo.AcquisitionSourceTypes', 'U') IS NOT NULL DROP TABLE dbo.AcquisitionSourceTypes;
+	
+	IF OBJECT_ID('dbo.PartyTypeTranslations', 'U') IS NOT NULL DROP TABLE dbo.PartyTypeTranslations;
+	IF OBJECT_ID('dbo.PartyTypes', 'U') IS NOT NULL DROP TABLE dbo.PartyTypes;
 
-    /* =========================================================
-       2. REMOVER FUNÇÃO UTILIZADA PELA RLS
-       ========================================================= */
-
-    IF OBJECT_ID(N'dbo.fn_TenantAccessPredicate', N'IF') IS NOT NULL
-    BEGIN
-        DROP FUNCTION dbo.fn_TenantAccessPredicate;
-    END;
-
-    /* =========================================================
-       3. REMOVER TABELAS EM ORDEM INVERSA DE DEPENDÊNCIA
-       ========================================================= */
-
-    -- Visitas e alocações
-    DROP TABLE IF EXISTS dbo.VisitAttachments;
-    DROP TABLE IF EXISTS dbo.VisitTeamEquipment;
-    DROP TABLE IF EXISTS dbo.VisitTeamVehicle;
-    DROP TABLE IF EXISTS dbo.VisitTeamEmployee;
-    DROP TABLE IF EXISTS dbo.VisitTeamFunctions;
-    DROP TABLE IF EXISTS dbo.VisitTeam;
-    DROP TABLE IF EXISTS dbo.VisitAddresses;
-    DROP TABLE IF EXISTS dbo.VisitContactPersons;
-    DROP TABLE IF EXISTS dbo.Visits;
-
-    -- Veículos, equipamentos e colaboradores
-    DROP TABLE IF EXISTS dbo.Vehicles;
-    DROP TABLE IF EXISTS dbo.Equipments;
-    DROP TABLE IF EXISTS dbo.EquipmentTypes;
-    DROP TABLE IF EXISTS dbo.EmployeeTeam;
-    DROP TABLE IF EXISTS dbo.EmployeeFiscalData;
-    DROP TABLE IF EXISTS dbo.EmployeeAddresses;
-    DROP TABLE IF EXISTS dbo.EmployeeContactPersons;
-    DROP TABLE IF EXISTS dbo.Employees;
-    DROP TABLE IF EXISTS dbo.Teams;
-
-    -- Clientes
-    DROP TABLE IF EXISTS dbo.ClientFiscalData;
-    DROP TABLE IF EXISTS dbo.ClientDocuments;
-    DROP TABLE IF EXISTS dbo.ClientContactPersons;
-    DROP TABLE IF EXISTS dbo.ClientAddresses;
-    DROP TABLE IF EXISTS dbo.Clients;
-
-    -- Jobs, autenticação e autorização
-    DROP TABLE IF EXISTS dbo.JobDefinitions;
-    DROP TABLE IF EXISTS dbo.JwtKeys;
-    DROP TABLE IF EXISTS dbo.RefreshTokens;
-    DROP TABLE IF EXISTS dbo.UserRoles;
-    DROP TABLE IF EXISTS dbo.RolePermissions;
-    DROP TABLE IF EXISTS dbo.Actions;
-    DROP TABLE IF EXISTS dbo.Resources;
-    DROP TABLE IF EXISTS dbo.Roles;
-    DROP TABLE IF EXISTS dbo.UserPreferences;
-    DROP TABLE IF EXISTS dbo.Users;
-
-    -- Assinaturas e status tenant-aware
-    DROP TABLE IF EXISTS dbo.Subscriptions;
-    DROP TABLE IF EXISTS dbo.StatusDefinitionTranslations;
-    DROP TABLE IF EXISTS dbo.StatusDefinitions;
-
-    -- Dados do tenant
-    DROP TABLE IF EXISTS dbo.TenantDocuments;
-    DROP TABLE IF EXISTS dbo.TenantFiscalData;
-    DROP TABLE IF EXISTS dbo.TenantAddresses;
-    DROP TABLE IF EXISTS dbo.TenantContactPersons;
-    DROP TABLE IF EXISTS dbo.Tenants;
-
-    -- Planos e regras de arquivo
-    DROP TABLE IF EXISTS dbo.SubscriptionPlanFileRules;
-    DROP TABLE IF EXISTS dbo.SubscriptionPlanTranslations;
-    DROP TABLE IF EXISTS dbo.SubscriptionPlans;
-
-    -- Catálogos globais e traduções
-    DROP TABLE IF EXISTS dbo.StatusDomainTranslations;
-    DROP TABLE IF EXISTS dbo.StatusDomains;
-    DROP TABLE IF EXISTS dbo.FileTypeTranslations;
-    DROP TABLE IF EXISTS dbo.FileTypes;
-    DROP TABLE IF EXISTS dbo.DocumentTypeTranslations;
-    DROP TABLE IF EXISTS dbo.DocumentTypes;
-    DROP TABLE IF EXISTS dbo.AddressTypeTranslations;
-    DROP TABLE IF EXISTS dbo.AddressTypes;
-    DROP TABLE IF EXISTS dbo.AcquisitionSourceTypeTranslations;
-    DROP TABLE IF EXISTS dbo.AcquisitionSourceTypes;
-    DROP TABLE IF EXISTS dbo.PartyTypeTranslations;
-    DROP TABLE IF EXISTS dbo.PartyTypes;
+	IF OBJECT_ID('dbo.Actions', 'U') IS NOT NULL DROP TABLE dbo.Actions;
+	IF OBJECT_ID('dbo.Resources', 'U') IS NOT NULL DROP TABLE dbo.Resources;
 
     COMMIT TRANSACTION;
 END TRY

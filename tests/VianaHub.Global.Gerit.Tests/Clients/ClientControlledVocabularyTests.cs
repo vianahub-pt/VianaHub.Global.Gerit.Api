@@ -362,7 +362,7 @@ public sealed class ClientControlledVocabularyHttpTests
         using var client = app.GetTestClient();
         client.DefaultRequestHeaders.Add("X-Test-Tenant", "1");
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Clients");
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetBy");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read");
         using var response = await client.GetAsync("/v1/clients/23");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var detail = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -428,7 +428,7 @@ public sealed class ClientControlledVocabularyHttpTests
         client.DefaultRequestHeaders.Add("X-Test-Tenant", "1");
         client.DefaultRequestHeaders.Add("X-Test-User", "1");
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Clients");
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetBy,Update");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Update");
 
         Dictionary<string, object?> Payload(string name) => new()
         {

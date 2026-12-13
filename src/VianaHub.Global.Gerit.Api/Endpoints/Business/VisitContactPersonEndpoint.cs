@@ -21,7 +21,7 @@ public static class VisitContactPersonEndpoint
             var response = await appService.GetAllAsync(visitId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "Read")
         .WithName("GetVisitContacts")
         .WithSummary("Swagger.Endpoint.VisitContactPerson.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class VisitContactPersonEndpoint
             var response = await appService.GetByIdAsync(visitId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "Read")
         .WithName("GetVisitContactById")
         .WithSummary("Swagger.Endpoint.VisitContactPerson.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class VisitContactPersonEndpoint
             var response = await appService.GetPagedAsync(visitId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "Read")
         .WithName("GetVisitContactsPaged")
         .WithSummary("Swagger.Endpoint.VisitContactPerson.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -143,7 +143,7 @@ public static class VisitContactPersonEndpoint
             var success = await appService.BulkUploadAsync(visitId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitContactPersons", "Import")
         .WithName("BulkUploadVisitContacts")
         .WithSummary("Swagger.Endpoint.VisitContactPerson.BulkUpload.Summary")
         .DisableAntiforgery()

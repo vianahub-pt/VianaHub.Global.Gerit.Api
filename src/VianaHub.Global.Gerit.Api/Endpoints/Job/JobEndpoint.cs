@@ -22,7 +22,7 @@ public static class JobEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin", "JobDefinitions", "GetBy")
+        .CustomAuthorize("Admin", "JobDefinitions", "Read")
         .WithName("GetJobById")
         .WithSummary("Swagger.Endpoint.Job.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -37,7 +37,7 @@ public static class JobEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin", "JobDefinitions", "GetPaged")
+        .CustomAuthorize("Admin", "JobDefinitions", "Read")
         .WithName("GetPagedJobs")
         .WithSummary("Swagger.Endpoint.Job.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

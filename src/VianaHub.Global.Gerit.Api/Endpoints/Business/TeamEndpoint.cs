@@ -21,7 +21,7 @@ public static class TeamEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "Read")
         .WithName("GetTeams")
         .WithSummary("Swagger.Endpoint.Team.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class TeamEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "Read")
         .WithName("GetTeamById")
         .WithSummary("Swagger.Endpoint.Team.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class TeamEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "Read")
         .WithName("GetTeamsPaged")
         .WithSummary("Swagger.Endpoint.Team.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -154,7 +154,7 @@ public static class TeamEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Teams", "Import")
         .WithName("BulkUploadTeams")
         .WithSummary("Swagger.Endpoint.Team.BulkUpload.Summary")
         .DisableAntiforgery()

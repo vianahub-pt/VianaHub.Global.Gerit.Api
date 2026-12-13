@@ -53,7 +53,7 @@ public sealed class UserRoleHttpIntegrationTests
             client.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Read,Update,Delete,Import");
             const string root = "/v1/user-roles";
             var path = $"{root}/users/{userId}/roles/{roleId}";
             using var missingUser = await client.PostAsJsonAsync(root + "/", new { userId = int.MaxValue, roleId });
@@ -181,7 +181,7 @@ public sealed class UserRoleHttpIntegrationTests
                 otherClient.DefaultRequestHeaders.Add("X-Test-User", otherAuthorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 otherClient.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
                 otherClient.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
-                otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
+                otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Read,Update,Delete,Import");
                 var otherAll = await otherClient.GetFromJsonAsync<UserRoleResponse[]>(root + "/");
                 Assert.Contains(otherAll!, item => item.UserId == otherAuthorization.ActorUserId);
                 Assert.DoesNotContain(otherAll!, item => item.UserId == userId);
@@ -211,14 +211,14 @@ public sealed class UserRoleHttpIntegrationTests
             client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             foreach (var (method, route, permission) in new[]
             {
-                (HttpMethod.Get, root + "/", "GetAll"),
-                (HttpMethod.Get, path, "GetBy"),
-                (HttpMethod.Get, $"{root}/user/{userId}", "GetBy"),
-                (HttpMethod.Get, $"{root}/role/{roleId}", "GetBy"),
+                (HttpMethod.Get, root + "/", "Read"),
+                (HttpMethod.Get, path, "Read"),
+                (HttpMethod.Get, $"{root}/user/{userId}", "Read"),
+                (HttpMethod.Get, $"{root}/role/{roleId}", "Read"),
                 (HttpMethod.Post, root + "/", "Create"),
                 (HttpMethod.Put, $"{root}/user/{userId}", "Update"),
                 (HttpMethod.Delete, path, "Delete"),
-                (HttpMethod.Post, root + "/bulk-upload", "BulkUpload")
+                (HttpMethod.Post, root + "/bulk-upload", "Import")
             })
             {
                 using var deniedClient = app.CreateClient();
@@ -285,7 +285,7 @@ public sealed class UserRoleHttpIntegrationTests
                 new DbContextOptionsBuilder<GeritDbContext>().UseSqlServer(db).Options);
             var repository = new UserRoleDataRepository(context);
             await Assert.ThrowsAsync<UserRoleConflictException>(() => repository.CreateManyAsync(
-                [new(tenantId, userId, secondRoleId), new(tenantId, userId, roleId)], authorization.ActorUserId, "BulkUpload", CancellationToken.None));
+                [new(tenantId, userId, secondRoleId), new(tenantId, userId, roleId)], authorization.ActorUserId, "Import", CancellationToken.None));
             Assert.Empty(context.ChangeTracker.Entries<UserRolesEntity>());
             command.CommandText = "SELECT COUNT(*) FROM dbo.UserRoles WHERE TenantId=@tenant AND UserId=@targetUser";
             Assert.Equal(1, Assert.IsType<int>(await command.ExecuteScalarAsync()));
@@ -370,7 +370,7 @@ public sealed class UserRoleHttpIntegrationTests
             client.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Update,Delete,BulkUpload,GetAll,GetBy");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Update,Delete,Import,Read");
 
             using var create = await client.PostAsJsonAsync("/v1/user-roles/", new { userId = unassignedUserId, roleId = authorization.RoleIds["Operator"] });
             using var update = await client.PutAsJsonAsync($"/v1/user-roles/user/{assignedUserId}", new { roleId = authorization.RoleIds["Manager"] });
@@ -578,7 +578,7 @@ public sealed class UserRoleHttpIntegrationTests
             client.DefaultRequestHeaders.Add("X-Test-User", authorization.ActorUserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Role", "Admin");
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "UserRoles");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll,GetBy,Update,Delete,BulkUpload");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Read,Update,Delete,Import");
 
             readBarrier.Enable();
             var putResults = await Task.WhenAll(

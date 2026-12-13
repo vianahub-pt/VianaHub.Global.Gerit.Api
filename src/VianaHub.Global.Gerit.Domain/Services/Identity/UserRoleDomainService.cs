@@ -56,7 +56,7 @@ public class UserRoleDomainService : IUserRoleDomainService
     }
 
     public Task<bool> CreateManyAsync(IReadOnlyCollection<UserRolesEntity> entities, int actorUserId, CancellationToken ct) =>
-        _repository.CreateManyAsync(entities, actorUserId, "BulkUpload", ct);
+        _repository.CreateManyAsync(entities, actorUserId, "Import", ct);
 
     public async Task<UserRoleUpdateOperation> ReplaceRoleAsync(int tenantId, int actorUserId, int userId, int roleId, CancellationToken ct)
     {

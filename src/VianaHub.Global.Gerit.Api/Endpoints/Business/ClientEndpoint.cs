@@ -21,7 +21,7 @@ public static class ClientEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "Read")
         .WithName("GetClients")
         .WithSummary("Swagger.Endpoint.Client.GetAll.Summary")
         .Produces<IEnumerable<ClientResponse>>(StatusCodes.Status200OK)
@@ -34,7 +34,7 @@ public static class ClientEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "Read")
         .WithName("GetClientById")
         .WithSummary("Swagger.Endpoint.Client.GetById.Summary")
         .Produces<ClientDetailResponse>(StatusCodes.Status200OK)
@@ -48,7 +48,7 @@ public static class ClientEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "Read")
         .WithName("GetClientsPaged")
         .WithSummary("Swagger.Endpoint.Client.GetPaged.Summary")
         .Produces<ListPageResponse<ClientResponse>>(StatusCodes.Status200OK)
@@ -145,7 +145,7 @@ public static class ClientEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Clients", "Import")
         .WithName("BulkUploadClients")
         .WithSummary("Swagger.Endpoint.Client.BulkUpload.Summary")
         .DisableAntiforgery()

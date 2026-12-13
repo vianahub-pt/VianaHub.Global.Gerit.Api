@@ -65,7 +65,7 @@ public sealed class ClientAddressHttpIntegrationTests
     public async Task AuthenticatedRequestWithoutGrantReturns403()
     {
         await using var host = await Host.StartAsync();
-        using var client = host.Client("OtherResource", "GetAll");
+        using var client = host.Client("OtherResource", "Read");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/v1/clients/10/addresses")).StatusCode);
     }
 
@@ -320,11 +320,11 @@ public sealed class ClientAddressHttpIntegrationTests
             await app.StartAsync();
             return new Host(app, key);
         }
-        public HttpClient Client(string resource = "ClientAddresses", string action = "GetAll", int tenantId = 7)
+        public HttpClient Client(string resource = "ClientAddresses", string action = "Read", int tenantId = 7)
         {
             var client = new HttpClient { BaseAddress = _address }; client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pt-PT");
             var permissions = resource == "ClientAddresses"
-                ? new Dictionary<string, string[]> { [resource] = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"] }
+                ? new Dictionary<string, string[]> { [resource] = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"] }
                 : new Dictionary<string, string[]> { [resource] = [action] };
             var claims = new[] { new Claim(ClaimTypes.NameIdentifier, "17"), new Claim(ClaimTypes.Role, "BackOffice"), new Claim("tenant_id", tenantId.ToString()), new Claim("permissions", JsonSerializer.Serialize(permissions), JsonClaimValueTypes.Json) };
             var token = new JwtSecurityToken("client-address-tests", "client-address-tests", claims, expires: DateTime.UtcNow.AddMinutes(5), signingCredentials: new SigningCredentials(_key, SecurityAlgorithms.HmacSha256));

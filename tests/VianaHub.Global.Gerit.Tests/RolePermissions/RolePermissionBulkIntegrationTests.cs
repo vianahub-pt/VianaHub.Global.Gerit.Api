@@ -177,7 +177,7 @@ public sealed class RolePermissionBulkIntegrationTests : IClassFixture<GeritSqlW
     private HttpClient CreateClient()
     {
         var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetAll,GetBy,Create,Delete,BulkUpload");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Create,Delete,Import");
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "RolePermissions");
         return client;
     }

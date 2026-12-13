@@ -32,7 +32,7 @@ public static class PartyTypeEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "Read")
         .WithName("GetPartyTypes")
         .WithSummary("Swagger.Endpoint.PartyType.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class PartyTypeEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "Read")
         .WithName("GetPartyTypeById")
         .WithSummary("Swagger.Endpoint.PartyType.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -68,7 +68,7 @@ public static class PartyTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "Read")
         .WithName("GetPartyTypesPaged")
         .WithSummary("Swagger.Endpoint.PartyType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -185,7 +185,7 @@ public static class PartyTypeEndpoint
             var translationId = await appService.CreateTranslationAsync(id, request, ct);
             return notify.CustomResponse(new GenericResponse { Id = translationId }, 201);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "CreateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypeTranslations", "Create")
         .WithName("CreatePartyTypeTranslation")
         .WithSummary("Swagger.Endpoint.PartyType.CreateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -207,7 +207,7 @@ public static class PartyTypeEndpoint
             var updated = await appService.UpdateTranslationAsync(id, translationId, request, ct);
             return notify.CustomResponse(updated, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "UpdateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypeTranslations", "Update")
         .WithName("UpdatePartyTypeTranslation")
         .WithSummary("Swagger.Endpoint.PartyType.UpdateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -228,7 +228,7 @@ public static class PartyTypeEndpoint
             await appService.DeleteTranslationAsync(id, translationId, ct);
             return notify.CustomResponse();
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypes", "DeleteTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "PartyTypeTranslations", "Delete")
         .WithName("DeletePartyTypeTranslation")
         .WithSummary("Swagger.Endpoint.PartyType.DeleteTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

@@ -30,11 +30,13 @@ public class AuthPermissionTokenTests
     [InlineData("inactive")]
     [InlineData("deleted")]
     [InlineData("reactivated")]
+    [InlineData("inactive-action")]
+    [InlineData("inactive-resource")]
     public async Task GeneratedRsaToken_GrantsClaimsOnlyForEffectiveRoles(string state)
     {
         var user = new UserEntity(7, "Operator", "operator@example.test", "unused", null, 1);
         var role = new RoleEntity(7, "Admin", "Administrator", 1);
-        var action = new ActionEntity("GetBy", "Read", 1);
+        var action = new ActionEntity("Read", "Read", 1);
         var resource = new ResourceEntity("Actions", "Actions", 1);
         typeof(UserEntity).GetProperty("Id")!.SetValue(user, 10);
         typeof(RoleEntity).GetProperty("Id")!.SetValue(role, 20);
@@ -55,6 +57,8 @@ public class AuthPermissionTokenTests
             role.Activate(1);
         resource.Update("Updated resource", 1);
         action.Update("Updated action", 1);
+        if (state == "inactive-action") action.Deactivate(1);
+        if (state == "inactive-resource") resource.Deactivate(1);
 
         var userRoles = new Mock<IUserRoleDataRepository>();
         userRoles.Setup(repo => repo.GetByUserAsync(7, 10, It.IsAny<CancellationToken>()))
@@ -119,11 +123,18 @@ public class AuthPermissionTokenTests
             permissions.Verify(repo => repo.GetByRoleAsync(20, 7, It.IsAny<CancellationToken>()), Times.Never);
             return;
         }
-        Assert.Equal("getby", payload.RootElement.GetProperty("permissions").GetProperty("actions")[0].GetString());
+        if (state is "inactive-action" or "inactive-resource")
+        {
+            Assert.False(payload.RootElement.TryGetProperty("permissions", out _));
+            Assert.Contains(jwt.Claims, claim => claim.Type == "role" && claim.Value == "admin");
+            permissions.Verify(repo => repo.GetByRoleAsync(20, 7, It.IsAny<CancellationToken>()), Times.Once);
+            return;
+        }
+        Assert.Equal("read", payload.RootElement.GetProperty("permissions").GetProperty("actions")[0].GetString());
         Assert.Contains(principal.Claims, claim => claim.Type == ClaimTypes.Role && claim.Value == "admin");
         Assert.Contains(jwt.Claims, claim => claim.Type == "role" && claim.Value == "admin");
         var context = new DefaultHttpContext { User = principal };
-        var filter = new AuthorizationFilter("Admin", "Actions", "GetBy",
+        var filter = new AuthorizationFilter("Admin", "Actions", "Read",
             NullLogger<AuthorizationFilter>.Instance, Mock.Of<ILocalizationService>());
         var result = await filter.InvokeAsync(new DefaultEndpointFilterInvocationContext(context),
             _ => ValueTask.FromResult<object?>("authorized"));

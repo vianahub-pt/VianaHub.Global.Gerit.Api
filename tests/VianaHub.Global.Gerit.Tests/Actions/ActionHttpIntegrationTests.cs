@@ -48,7 +48,7 @@ public sealed class ActionHttpIntegrationTests
     public async Task CrudLifecyclePaginationAndValidationPreserveContract()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"]);
+        using var client = host.Client(["Read", "Create", "Update", "Activate", "Deactivate", "Delete"]);
 
         using var created = await client.PostAsJsonAsync("/v1/actions/", new { name = "  Manage Users  ", description = new string('x', 255) });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -95,15 +95,21 @@ public sealed class ActionHttpIntegrationTests
         await using var host = await TestHost.StartAsync();
         using var anonymous = host.Client([], authenticated: false);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/v1/actions/")).StatusCode);
-        using var denied = host.Client(["GetBy"]);
+        using var denied = host.Client(["Create"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await denied.GetAsync("/v1/actions/")).StatusCode);
+        using var legacy = host.Client(["GetAll"]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await legacy.GetAsync("/v1/actions/")).StatusCode);
+        using var legacyImport = host.Client(["BulkUpload"]);
+        using var legacyImportContent = new MultipartFormDataContent();
+        using var legacyImportResponse = await legacyImport.PostAsync("/v1/actions/bulk-upload", legacyImportContent);
+        Assert.Equal(HttpStatusCode.Forbidden, legacyImportResponse.StatusCode);
     }
 
     [Fact]
     public async Task BulkDuplicateInsideCsvPersistsNothing()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["BulkUpload"]);
+        using var client = host.Client(["Import"]);
         using var content = new MultipartFormDataContent();
         var csv = "Name;Description\nCreate;First\n create ;Second\n";
         content.Add(new StringContent(csv, Encoding.UTF8), "file", "actions.csv");
@@ -116,7 +122,7 @@ public sealed class ActionHttpIntegrationTests
     public async Task MalformedCsvFailsTheWholeUpload()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["BulkUpload"]);
+        using var client = host.Client(["Import"]);
         using var content = new MultipartFormDataContent();
         content.Add(new StringContent("Name;Description\nValid;\"unterminated\n", Encoding.UTF8), "file", "actions.csv");
 

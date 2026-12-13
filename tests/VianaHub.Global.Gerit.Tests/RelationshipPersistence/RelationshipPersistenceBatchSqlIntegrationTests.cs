@@ -1029,13 +1029,21 @@ public sealed class RelationshipPersistenceBatchSqlIntegrationTests
     private static async Task AssertTestDatabaseAsync(string connectionString)
     {
         var builder = new SqlConnectionStringBuilder(connectionString);
-        Assert.Contains("82.29.172.68", builder.DataSource, StringComparison.OrdinalIgnoreCase);
+        var isolatedInstance = Environment.GetEnvironmentVariable("GERIT_SQL_ISOLATED_INSTANCE");
+        var localDb = !string.IsNullOrWhiteSpace(isolatedInstance) &&
+            string.Equals(builder.DataSource, isolatedInstance, StringComparison.OrdinalIgnoreCase) &&
+            System.Text.RegularExpressions.Regex.IsMatch(builder.DataSource,
+                @"^\(localdb\)\\GeritAuth[0-9]+_[0-9]{8}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Assert.True(localDb || builder.DataSource.Contains("82.29.172.68", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("tgerit", builder.InitialCatalog);
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT DB_NAME()";
-        Assert.Equal("tgerit", await command.ExecuteScalarAsync());
+        command.CommandText = "SELECT DB_NAME(), CONVERT(int, SERVERPROPERTY('IsLocalDB'))";
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal("tgerit", reader.GetString(0));
+        if (localDb) Assert.Equal(1, reader.GetInt32(1));
     }
 
     private static async Task AssertNextEquipmentIdentitiesAreNotFourAsync(SqlConnection connection, SqlTransaction transaction)

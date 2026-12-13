@@ -63,7 +63,7 @@ public sealed class RoleSqlIntegrationTests
         var roleId = await InsertRoleAsync(db, 1, $"TEST_ROLE_DEP_{Guid.NewGuid():N}");
         var resourceId = await ScalarAsync<int>(db, "SELECT TOP (1) Id FROM dbo.Resources WHERE IsDeleted = 0 ORDER BY Id");
         var actionId = await ScalarAsync<int>(db, "SELECT TOP (1) Id FROM dbo.Actions WHERE IsDeleted = 0 ORDER BY Id");
-        var userId = await ScalarAsync<int>(db, "SELECT TOP (1) Id FROM dbo.Users WHERE TenantId = 1 AND IsDeleted = 0 ORDER BY Id");
+        var userId = await InsertUserAsync(db, 1, $"TEST_ROLE_DEP_{Guid.NewGuid():N}@example.invalid");
 
         try
         {
@@ -77,7 +77,7 @@ public sealed class RoleSqlIntegrationTests
         }
         finally
         {
-            await ExecuteAsync(db, "DELETE FROM dbo.RolePermissions WHERE RoleId = @role; DELETE FROM dbo.UserRoles WHERE RoleId = @role; DELETE FROM dbo.Roles WHERE Id = @role", ("@role", roleId));
+            await ExecuteAsync(db, "DELETE FROM dbo.RolePermissions WHERE RoleId = @role; DELETE FROM dbo.UserRoles WHERE RoleId = @role; DELETE FROM dbo.Roles WHERE Id = @role; DELETE FROM dbo.Users WHERE Id = @user", ("@role", roleId), ("@user", userId));
         }
     }
 
@@ -88,6 +88,17 @@ public sealed class RoleSqlIntegrationTests
         command.CommandText = "INSERT INTO dbo.Roles (TenantId, Name, Description, CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant, @name, N'RLS test role', 1)";
         command.Parameters.AddWithValue("@tenant", tenantId);
         command.Parameters.AddWithValue("@name", name);
+        return (int)(await command.ExecuteScalarAsync())!;
+    }
+
+    private static async Task<int> InsertUserAsync(SqlConnection db, int tenantId, string email)
+    {
+        await SetTenantAsync(db, tenantId);
+        await using var command = db.CreateCommand();
+        command.CommandText = "INSERT INTO dbo.Users (TenantId, Name, Email, NormalizedEmail, PasswordHash, CreatedBy) OUTPUT INSERTED.Id VALUES (@tenant, @name, @email, UPPER(@email), N'fixture-only', 1)";
+        command.Parameters.AddWithValue("@tenant", tenantId);
+        command.Parameters.AddWithValue("@name", "TEST_ROLE_DEP_USER");
+        command.Parameters.AddWithValue("@email", email);
         return (int)(await command.ExecuteScalarAsync())!;
     }
 

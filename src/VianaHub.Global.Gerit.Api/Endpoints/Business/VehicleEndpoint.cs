@@ -22,7 +22,7 @@ public static class VehicleEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "Read")
         .WithName("GetVehicles")
         .WithSummary("Swagger.Endpoint.Vehicle.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class VehicleEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "Read")
         .WithName("GetVehicleById")
         .WithSummary("Swagger.Endpoint.Vehicle.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -50,7 +50,7 @@ public static class VehicleEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "Read")
         .WithName("GetVehiclesPaged")
         .WithSummary("Swagger.Endpoint.Vehicle.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -148,7 +148,7 @@ public static class VehicleEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Vehicles", "Import")
         .WithName("BulkUploadVehicles")
         .WithSummary("Swagger.Endpoint.Vehicle.BulkUpload.Summary")
         .DisableAntiforgery()

@@ -50,7 +50,7 @@ public sealed class EquipmentTypeHttpCollection { }
 [Collection("EquipmentType HTTP")]
 public class EquipmentTypeHttpIntegrationTests(ITestOutputHelper output)
 {
-    private static readonly string[] Actions = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"];
+    private static readonly string[] Actions = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete"];
 
     [Fact]
     public async Task CrudJourney_PreservesContractAndIdempotency()
@@ -101,7 +101,7 @@ public class EquipmentTypeHttpIntegrationTests(ITestOutputHelper output)
     public async Task PostAndPutPersistIsActiveWhenExplicitAndPreserveDefaultsOrCurrentValueWhenOmitted()
     {
         await using var host = await Host.StartAsync();
-        using var client = host.Client(["GetBy", "Create", "Update"]);
+        using var client = host.Client(["Read", "Create", "Update"]);
 
         async Task<int> CreateAsync(string name, bool? isActive, bool includeIsActive)
         {
@@ -141,9 +141,9 @@ public class EquipmentTypeHttpIntegrationTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("GetAll", "GET", "/v1/equipment-types/", 200)]
-    [InlineData("GetBy", "GET", "/v1/equipment-types/{id}", 200)]
-    [InlineData("GetPaged", "GET", "/v1/equipment-types/paged", 200)]
+    [InlineData("Read", "GET", "/v1/equipment-types/", 200)]
+    [InlineData("Read", "GET", "/v1/equipment-types/{id}", 200)]
+    [InlineData("Read", "GET", "/v1/equipment-types/paged", 200)]
     [InlineData("Create", "POST", "/v1/equipment-types/", 201)]
     [InlineData("Update", "PUT", "/v1/equipment-types/{id}", 204)]
     [InlineData("Activate", "PATCH", "/v1/equipment-types/{id}/activate", 200)]
@@ -179,7 +179,7 @@ public class EquipmentTypeHttpIntegrationTests(ITestOutputHelper output)
     public async Task AuthorizationAcceptsSupportedPermissionClaimFormats(bool grouped)
     {
         await using var host = await Host.StartAsync();
-        using var client = host.Client(["GetAll"], grouped: grouped);
+        using var client = host.Client(["Read"], grouped: grouped);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/v1/equipment-types/")).StatusCode);
     }
 

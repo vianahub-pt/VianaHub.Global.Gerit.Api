@@ -21,7 +21,7 @@ public static class SubscriptionEndpoint
             var subscriptions = await appService.GetAllAsync(ct);
             return notify.CustomResponse(subscriptions, 200);
         })
-        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "GetAll")
+        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "Read")
         .WithName("GetAllSubscriptions")
         .WithSummary("Swagger.Endpoint.Subscription.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class SubscriptionEndpoint
             var subscription = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(subscription, 200);
         })
-        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "Read")
         .WithName("GetSubscriptionById")
         .WithSummary("Swagger.Endpoint.Subscription.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class SubscriptionEndpoint
             var subscription = await appService.GetByTenantIdAsync(tenantId, ct);
             return notify.CustomResponse(subscription, 200);
         })
-        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "Read")
         .WithName("GetSubscriptionByTenantId")
         .WithSummary("Swagger.Endpoint.Subscription.GetByTenantId.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -62,7 +62,7 @@ public static class SubscriptionEndpoint
             var subscriptions = await appService.GetActiveSubscriptionsAsync(ct);
             return notify.CustomResponse(subscriptions, 200);
         })
-        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "GetActivate")
+        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "Read")
         .WithName("GetActiveSubscriptions")
         .WithSummary("Swagger.Endpoint.Subscription.GetActive.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -75,7 +75,7 @@ public static class SubscriptionEndpoint
             var subscriptions = await appService.GetExpiringSubscriptionsAsync(days, ct);
             return notify.CustomResponse(subscriptions, 200);
         })
-        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "GetExpiring")
+        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "Read")
         .WithName("GetExpiringSubscriptions")
         .WithSummary("Swagger.Endpoint.Subscription.GetExpiring.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -88,7 +88,7 @@ public static class SubscriptionEndpoint
             var subscriptions = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(subscriptions, 200);
         })
-        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice", "Subscriptions", "Read")
         .WithName("GetPagedSubscriptions")
         .WithSummary("Swagger.Endpoint.Subscription.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -208,7 +208,7 @@ public static class SubscriptionEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Subscriptions", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Subscriptions", "Import")
         .WithName("BulkUploadSubscriptions")
         .WithSummary("Swagger.Endpoint.Subscription.BulkUpload.Summary")
         .DisableAntiforgery()
