@@ -22,7 +22,7 @@ public static class PlanEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Plans", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Plans", "Read")
         .WithName("GetAllPlans")
         .WithSummary("Swagger.Endpoint.Plan.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class PlanEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Plans", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Plans", "Read")
         .WithName("GetPlanById")
         .WithSummary("Swagger.Endpoint.Plan.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class PlanEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Plans", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "Plans", "Read")
         .WithName("GetPagedPlans")
         .WithSummary("Swagger.Endpoint.Plan.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -148,7 +148,7 @@ public static class PlanEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Plans", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Plans", "Import")
         .WithName("BulkUploadPlans")
         .WithSummary("Swagger.Endpoint.Plan.BulkUpload.Summary")
         .DisableAntiforgery()

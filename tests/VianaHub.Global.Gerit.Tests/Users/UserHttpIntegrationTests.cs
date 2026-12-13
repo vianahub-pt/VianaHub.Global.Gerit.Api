@@ -35,7 +35,7 @@ public sealed class UserHttpIntegrationTests(GeritSqlWebApplicationFactory facto
             using var client = app.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Users");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetAll");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Read");
             client.DefaultRequestHeaders.Add("Accept-Language", "en-US");
             var password = $"Aa1!{Guid.NewGuid():N}";
             const string email = "http-race@example.invalid";
@@ -105,7 +105,7 @@ public sealed class UserHttpIntegrationTests(GeritSqlWebApplicationFactory facto
             using var client = factory.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Users");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "BulkUpload,GetAll");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Import,Read");
             client.DefaultRequestHeaders.Add("Accept-Language", "en-US");
             const string header = "Name;Email;Password;PhoneNumber\n";
             const string valid = "João;bulk-one@example.invalid;Synthetic1!;\n";
@@ -171,15 +171,15 @@ public sealed class UserHttpIntegrationTests(GeritSqlWebApplicationFactory facto
     {
         var routes = new (string Action, HttpMethod Method, string Path, HttpStatusCode Allowed)[]
         {
-            ("GetAll", HttpMethod.Get, "/v1/users/", HttpStatusCode.OK),
-            ("GetBy", HttpMethod.Get, "/v1/users/2147483647", HttpStatusCode.NotFound),
-            ("GetPaged", HttpMethod.Get, "/v1/users/paged?PageNumber=1&PageSize=10", HttpStatusCode.OK),
+            ("Read", HttpMethod.Get, "/v1/users/", HttpStatusCode.OK),
+            ("Read", HttpMethod.Get, "/v1/users/2147483647", HttpStatusCode.NotFound),
+            ("Read", HttpMethod.Get, "/v1/users/paged?PageNumber=1&PageSize=10", HttpStatusCode.OK),
             ("Create", HttpMethod.Post, "/v1/users/", HttpStatusCode.BadRequest),
             ("Update", HttpMethod.Put, "/v1/users/2147483647", HttpStatusCode.Gone),
             ("Activate", HttpMethod.Patch, "/v1/users/2147483647/activate", HttpStatusCode.Gone),
             ("Deactivate", HttpMethod.Patch, "/v1/users/2147483647/deactivate", HttpStatusCode.Gone),
             ("Delete", HttpMethod.Delete, "/v1/users/2147483647", HttpStatusCode.Gone),
-            ("BulkUpload", HttpMethod.Post, "/v1/users/bulk-upload", HttpStatusCode.BadRequest)
+            ("Import", HttpMethod.Post, "/v1/users/bulk-upload", HttpStatusCode.BadRequest)
         };
         using var client = factory.CreateClient();
         foreach (var route in routes)
@@ -225,7 +225,7 @@ public sealed class UserHttpIntegrationTests(GeritSqlWebApplicationFactory facto
             using var client = factory.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-Tenant", tenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Users");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,GetBy,Update,Delete");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Read,Update,Delete");
             var password = $"Aa1!{Guid.NewGuid():N}";
             var email = $"test-{Guid.NewGuid():N}@example.invalid";
             var createRequest = new
@@ -270,7 +270,7 @@ public sealed class UserHttpIntegrationTests(GeritSqlWebApplicationFactory facto
                 using var otherClient = factory.CreateClient();
                 otherClient.DefaultRequestHeaders.Add("X-Test-Tenant", otherTenantId.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 otherClient.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Users");
-                otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "GetBy,GetAll,GetPaged,Update,Activate,Deactivate,Delete");
+                otherClient.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Update,Activate,Deactivate,Delete");
                 using var hidden = await otherClient.GetAsync($"/v1/users/{id}");
                 Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
                 using var update = await otherClient.PutAsJsonAsync($"/v1/users/{id}", new { name = "Cross-tenant update" });
@@ -323,7 +323,7 @@ public sealed class UserHttpIntegrationTests(GeritSqlWebApplicationFactory facto
             Assert.Equal(HttpStatusCode.BadRequest, stale.StatusCode);
 
             client.DefaultRequestHeaders.Remove("X-Test-Role");
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetBy,GetAll,GetPaged,Activate,Deactivate,Delete");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Activate,Deactivate,Delete");
             foreach (var action in new[] { "deactivate", "activate" })
             {
                 for (var repeat = 0; repeat < 2; repeat++)

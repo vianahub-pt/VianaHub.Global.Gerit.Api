@@ -32,7 +32,7 @@ public static class DocumentTypeEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "Read")
         .WithName("GetDocumentTypes")
         .WithSummary("Swagger.Endpoint.DocumentType.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class DocumentTypeEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "Read")
         .WithName("GetDocumentTypeById")
         .WithSummary("Swagger.Endpoint.DocumentType.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -68,7 +68,7 @@ public static class DocumentTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "Read")
         .WithName("GetDocumentTypesPaged")
         .WithSummary("Swagger.Endpoint.DocumentType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -185,7 +185,7 @@ public static class DocumentTypeEndpoint
             var translationId = await appService.CreateTranslationAsync(id, request, ct);
             return notify.CustomResponse(new GenericResponse { Id = translationId }, 201);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "CreateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypeTranslations", "Create")
         .WithName("CreateDocumentTypeTranslation")
         .WithSummary("Swagger.Endpoint.DocumentType.CreateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -207,7 +207,7 @@ public static class DocumentTypeEndpoint
             var updated = await appService.UpdateTranslationAsync(id, translationId, request, ct);
             return notify.CustomResponse(updated, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "UpdateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypeTranslations", "Update")
         .WithName("UpdateDocumentTypeTranslation")
         .WithSummary("Swagger.Endpoint.DocumentType.UpdateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -228,7 +228,7 @@ public static class DocumentTypeEndpoint
             await appService.DeleteTranslationAsync(id, translationId, ct);
             return notify.CustomResponse();
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypes", "DeleteTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "DocumentTypeTranslations", "Delete")
         .WithName("DeleteDocumentTypeTranslation")
         .WithSummary("Swagger.Endpoint.DocumentType.DeleteTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

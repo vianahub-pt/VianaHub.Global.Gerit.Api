@@ -393,6 +393,10 @@ public class AuthAppService : IAuthAppService
 
                 foreach (var rp in rolePerms)
                 {
+                    if (rp.Resource is not { IsActive: true, IsDeleted: false } ||
+                        rp.Action is not { IsActive: true, IsDeleted: false })
+                        continue;
+
                     var resource = rp.Resource?.Name?.Trim();
                     var action = rp.Action?.Name?.Trim();
                     if (string.IsNullOrWhiteSpace(resource) || string.IsNullOrWhiteSpace(action)) continue;

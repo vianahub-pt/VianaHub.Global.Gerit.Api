@@ -22,7 +22,7 @@ public static class EquipmentTypeEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "EquipmentTypes", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "EquipmentTypes", "Read")
         .WithName("GetAllEquipmentTypes")
         .WithSummary("Swagger.Endpoint.EquipmentType.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class EquipmentTypeEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "EquipmentTypes", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "EquipmentTypes", "Read")
         .WithName("GetEquipmentTypeById")
         .WithSummary("Swagger.Endpoint.EquipmentType.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -50,7 +50,7 @@ public static class EquipmentTypeEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "EquipmentTypes", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator", "EquipmentTypes", "Read")
         .WithName("GetPagedEquipmentTypes")
         .WithSummary("Swagger.Endpoint.EquipmentType.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -160,7 +160,7 @@ public static class EquipmentTypeEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "EquipmentTypes", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "EquipmentTypes", "Import")
         .WithName("BulkUploadEquipmentTypes")
         .WithSummary("Swagger.Endpoint.EquipmentType.BulkUpload.Summary")
         .DisableAntiforgery()

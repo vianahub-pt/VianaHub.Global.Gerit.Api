@@ -1,4 +1,4 @@
-﻿using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerUI;
 using VianaHub.Global.Gerit.Domain.Interfaces.Base;
 
@@ -95,6 +95,7 @@ public static class SwaggerSetup
 
             // ✅ Adiciona suporte para upload de arquivos (IFormFile)
             options.OperationFilter<FileUploadOperationFilter>();
+            options.SchemaFilter<UserWriteSchemaFilter>();
 
             // ✅ SwaggerTranslationFilter removido — substituído pelo SwaggerTranslationMiddleware
             //    que gera documentos frescos por pedido, bypassing o cache do Swashbuckle

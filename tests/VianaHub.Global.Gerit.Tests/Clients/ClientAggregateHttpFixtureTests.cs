@@ -111,7 +111,7 @@ public sealed class ClientAggregateHttpFixtureTests
     public async Task ClientPostAndPutHonorExplicitAndOmittedIsActiveWithoutLifecycleGrants()
     {
         await using var fixture = await ClientAggregateHttpFixture.StartAsync();
-        using var client = fixture.CreateAuthorizedClient(clientPermissions: ["GetBy", "Create", "Update"]);
+        using var client = fixture.CreateAuthorizedClient(clientPermissions: ["Read", "Create", "Update"]);
 
         async Task<int> CreateAsync(string name, bool? isActive, bool includeIsActive)
         {
@@ -184,9 +184,9 @@ public sealed class ClientAggregateHttpFixtureTests
     {
         await using var fixture = await ClientAggregateHttpFixture.StartAsync();
         using var client = fixture.CreateAuthorizedClient(
-            contactPermissions: ["GetBy", "Create", "Update"],
-            addressPermissions: ["GetBy", "Create", "Update"],
-            documentPermissions: ["GetBy", "Create", "Update"]);
+            contactPermissions: ["Read", "Create", "Update"],
+            addressPermissions: ["Read", "Create", "Update"],
+            documentPermissions: ["Read", "Create", "Update"]);
 
         async Task AssertStatusContractAsync(
             string childPath,
@@ -374,7 +374,7 @@ public sealed class ClientAggregateHttpFixtureTests
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/v1/clients/{activeClientId}/addresses/bulk-upload", activeBulk)).StatusCode);
         Assert.True((await client.DeleteAsync($"/v1/clients/{activeClientId}/addresses/{addressId}")).IsSuccessStatusCode);
 
-        using var unauthorized = fixture.CreateAuthorizedClient(addressPermissions: ["GetAll", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"]);
+        using var unauthorized = fixture.CreateAuthorizedClient(addressPermissions: ["Create", "Update", "Activate", "Deactivate", "Delete", "Import"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await unauthorized.GetAsync($"/v1/clients/{activeClientId}/addresses/{addressId}")).StatusCode);
 
         var inactiveClientId = await fixture.CreateClientAsync(client);
@@ -500,7 +500,7 @@ public sealed class ClientAggregateHttpFixtureTests
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/v1/clients/{activeBulkClientId}/fiscal-data/bulk-upload", activeBulk)).StatusCode);
         Assert.True((await client.DeleteAsync($"/v1/clients/{activeClientId}/fiscal-data/{fiscalId}")).IsSuccessStatusCode);
 
-        using var unauthorized = fixture.CreateAuthorizedClient(fiscalPermissions: ["GetAll", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"]);
+        using var unauthorized = fixture.CreateAuthorizedClient(fiscalPermissions: ["Create", "Update", "Activate", "Deactivate", "Delete", "Import"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await unauthorized.GetAsync($"/v1/clients/{activeClientId}/fiscal-data/{fiscalId}")).StatusCode);
 
         var inactiveClientId = await fixture.CreateClientAsync(client);
@@ -569,7 +569,7 @@ public sealed class ClientAggregateHttpFixtureTests
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/v1/clients/{bulkClientId}/documents/bulk-upload", bulk)).StatusCode);
         Assert.True((await client.DeleteAsync($"/v1/clients/{activeClientId}/documents/{documentId}")).IsSuccessStatusCode);
 
-        using var unauthorized = fixture.CreateAuthorizedClient(documentPermissions: ["GetAll", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"]);
+        using var unauthorized = fixture.CreateAuthorizedClient(documentPermissions: ["Create", "Update", "Activate", "Deactivate", "Delete", "Import"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await unauthorized.GetAsync($"/v1/clients/{activeClientId}/documents/{primaryReplacementId}")).StatusCode);
 
         var inactiveClientId = await fixture.CreateClientAsync(client);
@@ -721,11 +721,11 @@ public sealed class ClientAggregateHttpFixture(WebApplication app, SymmetricSecu
             new Claim(ClaimTypes.NameIdentifier, "1"), new Claim(ClaimTypes.Role, "BackOffice"), new Claim("tenant_id", "1"), new Claim("tenantId", "1"), new Claim("TenantId", "1"),
             new Claim("permissions", JsonSerializer.Serialize(new Dictionary<string, string[]>
             {
-                ["Clients"] = clientPermissions ?? ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"],
-                ["ClientContactPersons"] = contactPermissions ?? ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"],
-                ["ClientAddresses"] = addressPermissions ?? ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"],
-                ["ClientFiscalData"] = fiscalPermissions ?? ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"]
-                , ["ClientDocuments"] = documentPermissions ?? ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"]
+                ["Clients"] = clientPermissions ?? ["Read", "Create", "Update", "Activate", "Deactivate", "Delete"],
+                ["ClientContactPersons"] = contactPermissions ?? ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"],
+                ["ClientAddresses"] = addressPermissions ?? ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"],
+                ["ClientFiscalData"] = fiscalPermissions ?? ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"]
+                , ["ClientDocuments"] = documentPermissions ?? ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"]
             }), JsonClaimValueTypes.Json)
         };
         var token = new JwtSecurityToken("client-aggregate-tests", "client-aggregate-tests", claims, expires: DateTime.UtcNow.AddMinutes(5), signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));

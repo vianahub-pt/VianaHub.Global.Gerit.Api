@@ -218,7 +218,7 @@ public sealed class ClientDocumentHttpIntegrationTests
         public HttpClient Client()
         {
             var client = new HttpClient { BaseAddress = _address }; client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pt-PT");
-            var claims = new[] { new Claim(ClaimTypes.NameIdentifier, "17"), new Claim(ClaimTypes.Role, "BackOffice"), new Claim("tenant_id", "7"), new Claim("permissions", JsonSerializer.Serialize(new Dictionary<string, string[]> { ["ClientDocuments"] = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"] }), JsonClaimValueTypes.Json) };
+            var claims = new[] { new Claim(ClaimTypes.NameIdentifier, "17"), new Claim(ClaimTypes.Role, "BackOffice"), new Claim("tenant_id", "7"), new Claim("permissions", JsonSerializer.Serialize(new Dictionary<string, string[]> { ["ClientDocuments"] = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"] }), JsonClaimValueTypes.Json) };
             var token = new JwtSecurityToken("client-doc-tests", "client-doc-tests", claims, expires: DateTime.UtcNow.AddMinutes(5), signingCredentials: new SigningCredentials(_key, SecurityAlgorithms.HmacSha256));
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token)); return client;
         }

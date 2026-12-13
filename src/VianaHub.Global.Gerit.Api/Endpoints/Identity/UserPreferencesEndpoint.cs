@@ -22,7 +22,7 @@ public static class UserPreferencesEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "Read")
         .WithName("GetAllUserPreferences")
         .WithSummary("Swagger.Endpoint.UserPreferences.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class UserPreferencesEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "Read")
         .WithName("GetUserPreferencesById")
         .WithSummary("Swagger.Endpoint.UserPreferences.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -50,7 +50,7 @@ public static class UserPreferencesEndpoint
             var response = await appService.GetByUserAsync(userId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "Read")
         .WithName("GetUserPreferencesByUser")
         .WithSummary("Swagger.Endpoint.UserPreferences.GetByUser.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -65,7 +65,7 @@ public static class UserPreferencesEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager,Operator,User", "UserPreferences", "Read")
         .WithName("GetUserPreferencesPaged")
         .WithSummary("Swagger.Endpoint.UserPreferences.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

@@ -17,7 +17,7 @@ public sealed class RolePermissionHttpIntegrationTests : IClassFixture<GeritSqlW
     public async Task SqlBackedLifecycleReturnsCompositeIdsForReadDeleteRoundtrip()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetAll,GetBy,Create,Delete");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Create,Delete");
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "RolePermissions");
         var roleId = 0;
         var roleName = $"TEST_ROLE_PERMISSION_HTTP_{Guid.NewGuid():N}";
@@ -66,7 +66,7 @@ public sealed class RolePermissionHttpIntegrationTests : IClassFixture<GeritSqlW
     public async Task MissingPermissionReturnsForbidden()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetAll");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read");
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "RolePermissions");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/v1/role-permissions", new { roleId = 1, resourceId = 1, actionId = 1 })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync("/v1/role-permissions/roles/1/resources/1/actions/1")).StatusCode);
@@ -78,17 +78,14 @@ public sealed class RolePermissionHttpIntegrationTests : IClassFixture<GeritSqlW
         var (resourceId, actionId) = await ReadCatalogIdsAsync();
         var detailPath = "/v1/role-permissions/roles/999999999/resources/999999999/actions/999999999";
 
-        using (var client = CreatePermissionClient("GetAll"))
+        using (var client = CreatePermissionClient("Read"))
         {
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/v1/role-permissions")).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(detailPath)).StatusCode);
+            Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync(detailPath)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/v1/role-permissions", new { roleId = 1, resourceId, actionId })).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync(detailPath)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await PostEmptyBulkAsync(client)).StatusCode);
         }
-
-        using (var client = CreatePermissionClient("GetBy"))
-            Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync(detailPath)).StatusCode);
 
         using (var client = CreatePermissionClient("Create"))
             Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/v1/role-permissions", new { roleId = 999999999, resourceId, actionId })).StatusCode);
@@ -96,7 +93,7 @@ public sealed class RolePermissionHttpIntegrationTests : IClassFixture<GeritSqlW
         using (var client = CreatePermissionClient("Delete"))
             Assert.Equal(HttpStatusCode.Gone, (await client.DeleteAsync(detailPath)).StatusCode);
 
-        using (var client = CreatePermissionClient("BulkUpload"))
+        using (var client = CreatePermissionClient("Import"))
             Assert.Equal(HttpStatusCode.BadRequest, (await PostEmptyBulkAsync(client)).StatusCode);
     }
 
@@ -112,8 +109,8 @@ public sealed class RolePermissionHttpIntegrationTests : IClassFixture<GeritSqlW
         {
             roleA = await CreateRoleForTenantAsync(1, "TEST_ROLE_PERMISSION_TENANT_A");
             roleB = await CreateRoleForTenantAsync(tenantB, "TEST_ROLE_PERMISSION_TENANT_B");
-            using var clientA = CreatePermissionClient("GetBy,Create,Delete", 1);
-            using var clientB = CreatePermissionClient("GetBy,Create,Delete", tenantB);
+            using var clientA = CreatePermissionClient("Read,Create,Delete", 1);
+            using var clientB = CreatePermissionClient("Read,Create,Delete", tenantB);
             Assert.Equal(HttpStatusCode.Created, (await clientA.PostAsJsonAsync("/v1/role-permissions", new { roleId = roleA, resourceId, actionId })).StatusCode);
             Assert.Equal(HttpStatusCode.Created, (await clientB.PostAsJsonAsync("/v1/role-permissions", new { roleId = roleB, resourceId, actionId })).StatusCode);
 
@@ -143,7 +140,7 @@ public sealed class RolePermissionHttpIntegrationTests : IClassFixture<GeritSqlW
     [SqlServerIntegrationFact]
     public async Task ConcurrentCreateMapsUniqueConflictTo409()
     {
-        using var client = CreatePermissionClient("Create,GetBy,Delete");
+        using var client = CreatePermissionClient("Create,Read,Delete");
         var roleId = await CreateRoleForTenantAsync(1, $"TEST_ROLE_PERMISSION_RACE_{Guid.NewGuid():N}");
         var (resourceId, actionId) = await ReadCatalogIdsAsync();
         var path = "/v1/role-permissions";

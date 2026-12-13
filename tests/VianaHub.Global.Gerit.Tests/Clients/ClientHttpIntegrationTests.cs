@@ -71,7 +71,7 @@ public sealed class ClientHttpIntegrationTests
     public async Task AuthenticatedUserWithoutClientsPermissionReturns403()
     {
         await using var host = await Host.StartAsync();
-        using var client = host.Client(new Dictionary<string, string[]> { ["Other"] = ["GetAll"] });
+        using var client = host.Client(new Dictionary<string, string[]> { ["Other"] = ["Read"] });
         var response = await client.GetAsync("/v1/clients");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -172,7 +172,7 @@ public sealed class ClientHttpIntegrationTests
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, "17"), new Claim(ClaimTypes.Role, "BackOffice"), new Claim("tenant_id", "7"),
-                new Claim("permissions", JsonSerializer.Serialize(permissions ?? new Dictionary<string, string[]> { ["Clients"] = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"] }), JsonClaimValueTypes.Json)
+                new Claim("permissions", JsonSerializer.Serialize(permissions ?? new Dictionary<string, string[]> { ["Clients"] = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete"] }), JsonClaimValueTypes.Json)
             };
             var token = new JwtSecurityToken("client-root-tests", "client-root-tests", claims, expires: DateTime.UtcNow.AddMinutes(5), signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));

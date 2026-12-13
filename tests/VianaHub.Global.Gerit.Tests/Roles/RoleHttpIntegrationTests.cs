@@ -17,7 +17,7 @@ public sealed class RoleHttpIntegrationTests : IClassFixture<GeritSqlWebApplicat
     {
         using var client = _factory.CreateClient();
         var name = $"TEST_ROLE_{Guid.NewGuid():N}";
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Roles:GetAll,GetBy,Create,Delete");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Create,Delete");
         var id = 0;
 
         try
@@ -51,7 +51,7 @@ public sealed class RoleHttpIntegrationTests : IClassFixture<GeritSqlWebApplicat
     public async Task SqlBackedRoleLifecycleAndPaginationAreIdempotent()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetAll,GetBy,GetPaged,Create,Update,Activate,Deactivate,Delete");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Create,Update,Activate,Deactivate,Delete");
         var name = $"TEST_ROLE_{Guid.NewGuid():N}";
         var id = 0;
 
@@ -118,7 +118,7 @@ public sealed class RoleHttpIntegrationTests : IClassFixture<GeritSqlWebApplicat
             Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/v1/roles/", new { name = name.ToLowerInvariant(), description = "Duplicate" })).StatusCode);
 
             using var denied = _factory.CreateClient();
-            denied.DefaultRequestHeaders.Add("X-Test-Permissions", "GetAll");
+            denied.DefaultRequestHeaders.Add("X-Test-Permissions", "Read");
             Assert.Equal(HttpStatusCode.Forbidden, (await denied.PostAsJsonAsync("/v1/roles/", new { name = $"TEST_ROLE_DENIED_{Guid.NewGuid():N}", description = "Denied" })).StatusCode);
 
             using var deniedRead = _factory.CreateClient();
@@ -162,14 +162,14 @@ public sealed class RoleHttpIntegrationTests : IClassFixture<GeritSqlWebApplicat
         try
         {
             using var clientA = _factory.CreateClient();
-            clientA.DefaultRequestHeaders.Add("X-Test-Permissions", "GetBy,Create,Update,Activate,Deactivate,Delete");
+            clientA.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Create,Update,Activate,Deactivate,Delete");
             using var createA = await clientA.PostAsJsonAsync("/v1/roles/", new { name = sharedName, description = "Tenant A" });
             Assert.Equal(HttpStatusCode.Created, createA.StatusCode);
             roleA = (await createA.Content.ReadFromJsonAsync<Dictionary<string, int>>())!["id"];
 
             using var clientB = _factory.CreateClient();
             clientB.DefaultRequestHeaders.Add("X-Test-Tenant", tenantB.ToString());
-            clientB.DefaultRequestHeaders.Add("X-Test-Permissions", "GetBy,Create,Update,Activate,Deactivate,Delete");
+            clientB.DefaultRequestHeaders.Add("X-Test-Permissions", "Read,Create,Update,Activate,Deactivate,Delete");
             using var createB = await clientB.PostAsJsonAsync("/v1/roles/", new { name = sharedName, description = "Tenant B" });
             Assert.Equal(HttpStatusCode.Created, createB.StatusCode);
             roleB = (await createB.Content.ReadFromJsonAsync<Dictionary<string, int>>())!["id"];

@@ -22,7 +22,7 @@ public static class EquipmentEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "Read")
         .WithName("GetEquipments")
         .WithSummary("Swagger.Endpoint.Equipment.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class EquipmentEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "Read")
         .WithName("GetEquipmentById")
         .WithSummary("Swagger.Endpoint.Equipment.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -50,7 +50,7 @@ public static class EquipmentEndpoint
             var response = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "Read")
         .WithName("GetEquipmentsPaged")
         .WithSummary("Swagger.Endpoint.Equipment.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -154,7 +154,7 @@ public static class EquipmentEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Equipments", "Import")
         .WithName("BulkUploadEquipments")
         .WithSummary("Swagger.Endpoint.Equipment.BulkUpload.Summary")
         .DisableAntiforgery()

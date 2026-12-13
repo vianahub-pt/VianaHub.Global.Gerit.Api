@@ -22,7 +22,7 @@ public static class RoleEndpoint
             var result = await appService.GetAllAsync(ct);
             return notify.CustomResponse(result);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "Read")
         .WithName("GetAllRoles")
         .WithSummary("Swagger.Endpoint.Role.GetAll.Summary")
         .Produces<ErrorResponse>(StatusCodes.Status403Forbidden)
@@ -35,7 +35,7 @@ public static class RoleEndpoint
             var result = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(result);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "Read")
         .WithName("GetRoleById")
         .WithSummary("Swagger.Endpoint.Role.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class RoleEndpoint
             var result = await appService.GetPagedAsync(request, ct);
             return notify.CustomResponse(result);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "Read")
         .WithName("GetPagedRoles")
         .WithSummary("Swagger.Endpoint.Role.GetPaged.Summary")
         .Produces<ErrorResponse>(StatusCodes.Status403Forbidden)
@@ -143,7 +143,7 @@ public static class RoleEndpoint
             var success = await appService.BulkUploadAsync(file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "Roles", "Import")
         .WithName("BulkUploadRoles")
         .WithSummary("Swagger.Endpoint.Role.BulkUpload.Summary")
         .DisableAntiforgery()

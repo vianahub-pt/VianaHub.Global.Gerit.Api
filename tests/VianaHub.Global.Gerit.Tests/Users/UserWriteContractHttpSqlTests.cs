@@ -293,7 +293,7 @@ public sealed class UserWriteContractHttpSqlTests(GeritSqlWebApplicationFactory 
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Test-Tenant", tenant.ToString(System.Globalization.CultureInfo.InvariantCulture));
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Users");
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Update,GetBy,GetAll,GetPaged");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Update,Read");
         return client;
     }
 

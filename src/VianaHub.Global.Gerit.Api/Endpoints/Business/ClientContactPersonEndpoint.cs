@@ -22,7 +22,7 @@ public static class ClientContactPersonEndpoint
             var response = await appService.GetAllAsync(clientId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "Read")
         .WithName("GetClientContacts")
         .WithSummary("Swagger.Endpoint.ClientContactPerson.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -35,7 +35,7 @@ public static class ClientContactPersonEndpoint
             var response = await appService.GetByIdAsync(clientId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "Read")
         .WithName("GetClientContactById")
         .WithSummary("Swagger.Endpoint.ClientContactPerson.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class ClientContactPersonEndpoint
             var response = await appService.GetPagedAsync(clientId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "Read")
         .WithName("GetClientContactsPaged")
         .WithSummary("Swagger.Endpoint.ClientContactPerson.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -160,7 +160,7 @@ public static class ClientContactPersonEndpoint
             var success = await appService.BulkUploadAsync(clientId, file, ct);
             return notify.CustomResponse(success, success ? 200 : 400);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "ClientContactPersons", "Import")
         .WithName("BulkUploadClientContacts")
         .WithSummary("Swagger.Endpoint.ClientContactPerson.BulkUpload.Summary")
         .DisableAntiforgery()

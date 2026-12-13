@@ -21,7 +21,7 @@ public static class VisitTeamFunctionEndpoint
             var response = await appService.GetAllAsync(visitTeamId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "Read")
         .WithName("GetVisitTeamFunctions")
         .WithSummary("Swagger.Endpoint.VisitTeamFunction.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class VisitTeamFunctionEndpoint
             var response = await appService.GetByIdAsync(visitTeamId, id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "Read")
         .WithName("GetVisitTeamFunctionById")
         .WithSummary("Swagger.Endpoint.VisitTeamFunction.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class VisitTeamFunctionEndpoint
             var response = await appService.GetPagedAsync(visitTeamId, request, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "GetPaged")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "Read")
         .WithName("GetVisitTeamFunctionsPaged")
         .WithSummary("Swagger.Endpoint.VisitTeamFunction.GetPaged.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -143,7 +143,7 @@ public static class VisitTeamFunctionEndpoint
             var success = await appService.BulkUploadAsync(visitTeamId, file, ct);
             return notify.CustomResponse(success);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "BulkUpload")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitTeamFunctions", "Import")
         .WithName("BulkUploadVisitTeamFunctions")
         .WithSummary("Swagger.Endpoint.VisitTeamFunction.BulkUpload.Summary")
         .DisableAntiforgery()
