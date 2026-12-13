@@ -23,7 +23,7 @@ public static class VisitAttachmentEndpoint
             var response = await appService.GetAllAsync(visitId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "Read")
         .WithName("GetVisitAttachments")
         .WithSummary("Swagger.Endpoint.VisitAttachment.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -109,7 +109,7 @@ public static class VisitAttachmentEndpoint
             var ok = await appService.SetAsPrimaryAsync(visitId, id, ct);
             return notify.CustomResponse();
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachments", "SetPrimary")
+        .CustomAuthorize("Admin,BackOffice,Manager", "VisitAttachmentPrimary", "Update")
         .WithName("SetVisitAttachmentAsPrimary")
         .WithSummary("Swagger.Endpoint.VisitAttachment.SetAsPrimary.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

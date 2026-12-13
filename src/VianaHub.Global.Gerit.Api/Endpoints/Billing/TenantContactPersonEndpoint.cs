@@ -21,7 +21,7 @@ public static class TenantContactPersonEndpoint
             var response = await appService.GetByTenantIdAsync(tenantId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "Read")
         .WithName("GetTenantContacts")
         .WithSummary("Swagger.Endpoint.TenantContactPerson.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -48,7 +48,7 @@ public static class TenantContactPersonEndpoint
             var response = await appService.GetPrimaryByTenantIdAsync(tenantId, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "GetPrimary")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersonPrimary", "Read")
         .WithName("GetPrimaryTenantContact")
         .WithSummary("Swagger.Endpoint.TenantContactPerson.GetPrimary.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -107,7 +107,7 @@ public static class TenantContactPersonEndpoint
             var ok = await appService.SetAsPrimaryAsync(tenantId, id, ct);
             return notify.CustomResponse(ok, 204);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersons", "SetAsPrimary")
+        .CustomAuthorize("Admin,BackOffice,Manager", "TenantContactPersonPrimary", "Update")
         .WithName("SetPrimaryTenantContact")
         .WithSummary("Swagger.Endpoint.TenantContactPerson.SetAsPrimary.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

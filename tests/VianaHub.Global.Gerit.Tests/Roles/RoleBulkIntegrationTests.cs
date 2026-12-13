@@ -17,7 +17,7 @@ public sealed class RoleBulkIntegrationTests : IClassFixture<GeritSqlWebApplicat
     public async Task ValidBatchPersistsRowsAndCleanupRemovesThemFromReads()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "BulkUpload,GetPaged,Delete");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Import,Read,Delete");
         var prefix = $"TEST_ROLE_BULK_{Guid.NewGuid():N}";
         var csv = $"Name;Description\n{prefix}_A;First\n{prefix}_B;Second\n";
 
@@ -35,7 +35,7 @@ public sealed class RoleBulkIntegrationTests : IClassFixture<GeritSqlWebApplicat
     public async Task DuplicateAndMalformedBatchesPersistNothing()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "BulkUpload,GetPaged");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Import,Read");
         var prefix = $"TEST_ROLE_BULK_{Guid.NewGuid():N}";
 
         using (var duplicate = new MultipartFormDataContent())
@@ -57,7 +57,7 @@ public sealed class RoleBulkIntegrationTests : IClassFixture<GeritSqlWebApplicat
     public async Task MissingDescriptionIsRejected()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "BulkUpload");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Import");
         using var content = new MultipartFormDataContent();
         content.Add(new StringContent("Name;Description\nTEST_ROLE_MISSING_DESCRIPTION;\n", Encoding.UTF8), "file", "roles.csv");
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/v1/roles/bulk-upload", content)).StatusCode);
@@ -67,7 +67,7 @@ public sealed class RoleBulkIntegrationTests : IClassFixture<GeritSqlWebApplicat
     public async Task ExistingDuplicateRejectsWholeBatchWithoutPersistingValidRow()
     {
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,BulkUpload,GetPaged,Delete");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Create,Import,Read,Delete");
         var prefix = $"TEST_ROLE_EXISTING_{Guid.NewGuid():N}";
         var existingId = 0;
 
@@ -99,8 +99,8 @@ public sealed class RoleBulkIntegrationTests : IClassFixture<GeritSqlWebApplicat
     {
         using var clientA = _factory.CreateClient();
         using var clientB = _factory.CreateClient();
-        clientA.DefaultRequestHeaders.Add("X-Test-Permissions", "BulkUpload,GetPaged,Delete");
-        clientB.DefaultRequestHeaders.Add("X-Test-Permissions", "BulkUpload,GetPaged,Delete");
+        clientA.DefaultRequestHeaders.Add("X-Test-Permissions", "Import,Read,Delete");
+        clientB.DefaultRequestHeaders.Add("X-Test-Permissions", "Import,Read,Delete");
         var prefix = $"TEST_ROLE_BULK_RACE_{Guid.NewGuid():N}";
 
         using var batchA = new MultipartFormDataContent();

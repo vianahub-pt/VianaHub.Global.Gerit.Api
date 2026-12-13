@@ -32,7 +32,7 @@ public static class StatusDefinitionEndpoint
             var response = await appService.GetAllAsync(ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "GetAll")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "Read")
         .WithName("GetStatusDefinitions")
         .WithSummary("Swagger.Endpoint.StatusDefinition.GetAll.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ public static class StatusDefinitionEndpoint
             var response = await appService.GetByIdAsync(id, ct);
             return notify.CustomResponse(response, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "GetBy")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "Read")
         .WithName("GetStatusDefinitionById")
         .WithSummary("Swagger.Endpoint.StatusDefinition.GetById.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -186,7 +186,7 @@ public static class StatusDefinitionEndpoint
             var translationId = await appService.CreateTranslationAsync(id, request, ct);
             return notify.CustomResponse(new GenericResponse { Id = translationId }, 201);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "CreateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitionTranslations", "Create")
         .WithName("CreateStatusDefinitionTranslation")
         .WithSummary("Swagger.Endpoint.StatusDefinition.CreateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -208,7 +208,7 @@ public static class StatusDefinitionEndpoint
             var updated = await appService.UpdateTranslationAsync(id, translationId, request, ct);
             return notify.CustomResponse(updated, 200);
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "UpdateTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitionTranslations", "Update")
         .WithName("UpdateStatusDefinitionTranslation")
         .WithSummary("Swagger.Endpoint.StatusDefinition.UpdateTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)
@@ -229,7 +229,7 @@ public static class StatusDefinitionEndpoint
             await appService.DeleteTranslationAsync(id, translationId, ct);
             return notify.CustomResponse();
         })
-        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitions", "DeleteTranslation")
+        .CustomAuthorize("Admin,BackOffice,Manager", "StatusDefinitionTranslations", "Delete")
         .WithName("DeleteStatusDefinitionTranslation")
         .WithSummary("Swagger.Endpoint.StatusDefinition.DeleteTranslation.Summary")
         .Produces(StatusCodes.Status401Unauthorized)

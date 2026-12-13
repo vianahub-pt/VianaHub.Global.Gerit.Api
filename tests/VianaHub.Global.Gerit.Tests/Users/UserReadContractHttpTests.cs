@@ -49,7 +49,7 @@ public sealed class UserReadContractHttpTests
         await app.StartAsync();
         using var client = app.GetTestClient();
         client.DefaultRequestHeaders.Add("X-Test-Permission-Resource", "Users");
-        client.DefaultRequestHeaders.Add("X-Test-Permissions", "GetAll,GetBy,GetPaged");
+        client.DefaultRequestHeaders.Add("X-Test-Permissions", "Read");
 
         var list = await GetAsync(client, "/v1/users/");
         var listItem = Assert.Single(list.EnumerateArray());

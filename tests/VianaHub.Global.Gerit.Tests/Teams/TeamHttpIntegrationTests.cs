@@ -49,7 +49,7 @@ public sealed class TeamHttpCollection { }
 [Collection("Team HTTP")]
 public class TeamHttpIntegrationTests(ITestOutputHelper output)
 {
-    private static readonly string[] Actions = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"];
+    private static readonly string[] Actions = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete"];
 
     [Theory]
     [InlineData(null, 2)]
@@ -159,7 +159,7 @@ public class TeamHttpIntegrationTests(ITestOutputHelper output)
     public async Task PostAndPutPersistIsActiveWhenExplicitAndPreserveDefaultsOrCurrentValueWhenOmitted()
     {
         await using var host = await Host.StartAsync();
-        using var client = host.Client(["GetBy", "Create", "Update"]);
+        using var client = host.Client(["Read", "Create", "Update"]);
 
         async Task<int> CreateAsync(string name, bool? isActive, bool includeIsActive)
         {
@@ -199,9 +199,9 @@ public class TeamHttpIntegrationTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("GetAll", "GET", "/v1/teams/", 200)]
-    [InlineData("GetBy", "GET", "/v1/teams/{id}", 200)]
-    [InlineData("GetPaged", "GET", "/v1/teams/paged", 200)]
+    [InlineData("Read", "GET", "/v1/teams/", 200)]
+    [InlineData("Read", "GET", "/v1/teams/{id}", 200)]
+    [InlineData("Read", "GET", "/v1/teams/paged", 200)]
     [InlineData("Create", "POST", "/v1/teams/", 201)]
     [InlineData("Update", "PUT", "/v1/teams/{id}", 204)]
     [InlineData("Activate", "PATCH", "/v1/teams/{id}/activate", 200)]
@@ -237,7 +237,7 @@ public class TeamHttpIntegrationTests(ITestOutputHelper output)
     public async Task AuthorizationAcceptsSupportedPermissionClaimFormats(bool grouped)
     {
         await using var host = await Host.StartAsync();
-        using var client = host.Client(["GetAll"], grouped: grouped);
+        using var client = host.Client(["Read"], grouped: grouped);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/v1/teams/")).StatusCode);
     }
 

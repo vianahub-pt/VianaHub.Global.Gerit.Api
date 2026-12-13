@@ -395,19 +395,24 @@ BEGIN TRY
     INSERT INTO @ResourceSeed (Name, Description)
     VALUES
         (N'PartyTypes', N'Tipos de partes: pessoa singular ou organizacao.'),
+        (N'PartyTypeTranslations', N'Traducoes dos tipos de partes.'),
         (N'AcquisitionSourceTypes', N'Tipos de origem de aquisicao comercial.'),
         (N'AddressTypes', N'Tipos de morada disponiveis.'),
         (N'DocumentTypes', N'Tipos de documentos.'),
+        (N'DocumentTypeTranslations', N'Traducoes dos tipos de documentos.'),
         (N'FileTypes', N'Tipos de ficheiros.'),
         (N'StatusDomains', N'Dominios funcionais de status.'),
-        (N'SubscriptionPlans', N'Planos de assinatura.'),
+        (N'StatusDomainTranslations', N'Traducoes dos dominios de status.'),
+        (N'Plans', N'Planos de assinatura.'),
         (N'SubscriptionPlanFileRules', N'Regras de ficheiros por plano.'),
         (N'Tenants', N'Tenants do sistema.'),
         (N'TenantContactPersons', N'Pessoas de contacto dos tenants.'),
-        (N'TenantAddresses', N'Moradas dos tenants.'),
+        (N'TenantContactPersonPrimary', N'Contacto principal do tenant.'),
+        (N'TenantAddress', N'Moradas dos tenants.'),
         (N'TenantFiscalData', N'Dados fiscais dos tenants.'),
         (N'TenantDocuments', N'Documentos dos tenants.'),
         (N'StatusDefinitions', N'Definicoes de status por tenant e dominio.'),
+        (N'StatusDefinitionTranslations', N'Traducoes das definicoes de status.'),
         (N'Subscriptions', N'Assinaturas dos tenants.'),
         (N'Users', N'Utilizadores do sistema.'),
         (N'UserPreferences', N'Preferencias dos utilizadores.'),
@@ -438,10 +443,11 @@ BEGIN TRY
         (N'VisitAddresses', N'Moradas das visitas.'),
         (N'VisitTeams', N'Equipas associadas as visitas.'),
         (N'VisitTeamFunctions', N'Funcoes operacionais nas equipas de visita.'),
-        (N'VisitTeamEmployee', N'Colaboradores associados as equipas de visita.'),
+        (N'VisitTeamEmployees', N'Colaboradores associados as equipas de visita.'),
         (N'VisitTeamVehicles', N'Veiculos associados as equipas de visita.'),
         (N'VisitTeamEquipments', N'Equipamentos associados as equipas de visita.'),
-        (N'VisitAttachments', N'Anexos das visitas.');
+        (N'VisitAttachments', N'Anexos das visitas.'),
+        (N'VisitAttachmentPrimary', N'Anexo principal da visita.');
 
     UPDATE r SET r.Description = s.Description, r.IsActive = 1, r.ModifiedBy = @SeedActorId, r.ModifiedAt = @UtcNow
     FROM dbo.Resources r INNER JOIN @ResourceSeed s ON s.Name = r.Name WHERE r.IsDeleted = 0;

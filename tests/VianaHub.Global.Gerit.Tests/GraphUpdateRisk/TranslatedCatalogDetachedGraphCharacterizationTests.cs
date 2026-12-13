@@ -648,13 +648,21 @@ public sealed class TranslatedCatalogDetachedGraphCharacterizationTests
         var connectionString = Environment.GetEnvironmentVariable("GERIT_RLS_TEST_CONNECTIONSTRING")
             ?? throw new InvalidOperationException("GERIT_RLS_TEST_CONNECTIONSTRING is required.");
         var connection = new SqlConnectionStringBuilder(connectionString);
-        Assert.Contains("82.29.172.68", connection.DataSource, StringComparison.OrdinalIgnoreCase);
+        var isolatedInstance = Environment.GetEnvironmentVariable("GERIT_SQL_ISOLATED_INSTANCE");
+        var localDb = !string.IsNullOrWhiteSpace(isolatedInstance) &&
+            string.Equals(connection.DataSource, isolatedInstance, StringComparison.OrdinalIgnoreCase) &&
+            System.Text.RegularExpressions.Regex.IsMatch(connection.DataSource,
+                @"^\(localdb\)\\GeritAuth[0-9]+_[0-9]{8}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Assert.True(localDb || connection.DataSource.Contains("82.29.172.68", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("tgerit", connection.InitialCatalog);
         await using var preflight = new SqlConnection(connectionString);
         await preflight.OpenAsync();
         await using var command = preflight.CreateCommand();
-        command.CommandText = "SELECT DB_NAME()";
-        Assert.Equal("tgerit", await command.ExecuteScalarAsync());
+        command.CommandText = "SELECT DB_NAME(), CONVERT(int, SERVERPROPERTY('IsLocalDB'))";
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal("tgerit", reader.GetString(0));
+        if (localDb) Assert.Equal(1, reader.GetInt32(1));
         return connectionString;
     }
 

@@ -48,7 +48,7 @@ public sealed class ResourceHttpIntegrationTests
     public async Task LifecyclePaginationDescriptionAndAuthorizationContract()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"]);
+        using var client = host.Client(["Read", "Create", "Update", "Activate", "Deactivate", "Delete"]);
 
         using var created = await client.PostAsJsonAsync("/v1/resources/", new { name = "  Smoke Resource  ", description = "Original description" });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -89,7 +89,7 @@ public sealed class ResourceHttpIntegrationTests
     public async Task PostAndPutPersistIsActiveWhenExplicitAndPreserveDefaultsOrCurrentValueWhenOmitted()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["GetBy", "Create", "Update"]);
+        using var client = host.Client(["Read", "Create", "Update"]);
 
         async Task<int> CreateAsync(string name, bool? isActive, bool includeIsActive)
         {
@@ -150,7 +150,7 @@ public sealed class ResourceHttpIntegrationTests
     public async Task BulkUploadRejectsInternalDuplicateAndMalformedCsvAtomically()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["BulkUpload", "GetAll"]);
+        using var client = host.Client(["Import", "Read"]);
 
         using (var duplicateContent = new MultipartFormDataContent())
         {
@@ -171,7 +171,7 @@ public sealed class ResourceHttpIntegrationTests
     public async Task BulkUploadAcceptsValidBatchAndEnforcesTenThousandRowBoundary()
     {
         await using var host = await TestHost.StartAsync();
-        using var client = host.Client(["BulkUpload"]);
+        using var client = host.Client(["Import"]);
 
         using (var validContent = new MultipartFormDataContent())
         {
@@ -197,7 +197,7 @@ public sealed class ResourceHttpIntegrationTests
         await using var host = await TestHost.StartAsync();
         using var anonymous = host.Client([], authenticated: false);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/v1/resources/")).StatusCode);
-        using var denied = host.Client(["GetBy"]);
+        using var denied = host.Client(["Read"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await denied.PatchAsync("/v1/resources/1/deactivate", null)).StatusCode);
     }
 

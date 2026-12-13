@@ -54,7 +54,7 @@ public static class JwtKeyEndpoint
             if (!ok) return notify.CustomResponse();
             return notify.CustomResponse(new GenericResponse { Id = tenantId }, 201);
         })
-        //.CustomAuthorize("Admin,BackOffice", "JwtKeys", "Create")
+        .CustomAuthorize("Admin,BackOffice", "JwtKeys", "Create")
         .AllowAnonymous()
         .WithName("CreateInitialJwtKey")
         .WithSummary("Swagger.Endpoint.JwtKey.CreateInitialJwtKey.Summary")

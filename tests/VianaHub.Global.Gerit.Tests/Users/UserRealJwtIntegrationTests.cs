@@ -122,7 +122,7 @@ public sealed class UserRealJwtIntegrationTests
                     INSERT dbo.RolePermissions (TenantId, RoleId, ResourceId, ActionId)
                     SELECT @tenant, @role, r.Id, a.Id FROM dbo.Resources r CROSS JOIN dbo.Actions a
                     WHERE r.Name=N'Users' AND r.IsActive=1 AND r.IsDeleted=0
-                      AND a.Name IN (N'GetBy', N'Update') AND a.IsActive=1 AND a.IsDeleted=0;
+                      AND a.Name IN (N'Read', N'Update') AND a.IsActive=1 AND a.IsDeleted=0;
                     SELECT @role;
                     """;
                 var assignedRoleId = Assert.IsType<int>(await command.ExecuteScalarAsync());

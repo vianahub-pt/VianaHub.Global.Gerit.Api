@@ -46,7 +46,7 @@ public sealed class ClientContactPersonHttpCollection;
 [Collection("ClientContactPerson HTTP")]
 public class ClientContactPersonHttpIntegrationTests
 {
-    private static readonly string[] Actions = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete", "BulkUpload"];
+    private static readonly string[] Actions = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete", "Import"];
     private static Dictionary<string, object?> Payload(string email = "contact@example.test", bool primary = false) => new()
     {
         ["name"] = "Contact",
@@ -137,9 +137,9 @@ public class ClientContactPersonHttpIntegrationTests
     }
 
     [Theory]
-    [InlineData("GetAll", "GET", "/v1/clients/10/contacts")]
-    [InlineData("GetBy", "GET", "/v1/clients/10/contacts/{id}")]
-    [InlineData("GetPaged", "GET", "/v1/clients/10/contacts/paged")]
+    [InlineData("Read", "GET", "/v1/clients/10/contacts")]
+    [InlineData("Read", "GET", "/v1/clients/10/contacts/{id}")]
+    [InlineData("Read", "GET", "/v1/clients/10/contacts/paged")]
     [InlineData("Create", "POST", "/v1/clients/10/contacts")]
     [InlineData("Update", "PUT", "/v1/clients/10/contacts/{id}")]
     [InlineData("Activate", "PATCH", "/v1/clients/10/contacts/{id}/activate")]

@@ -49,7 +49,7 @@ public sealed class UserPreferencesHttpCollection { }
 [Collection("UserPreferences HTTP")]
 public class UserPreferencesHttpIntegrationTests
 {
-    private static readonly string[] Actions = ["GetAll", "GetBy", "GetPaged", "Create", "Update", "Activate", "Deactivate", "Delete"];
+    private static readonly string[] Actions = ["Read", "Create", "Update", "Activate", "Deactivate", "Delete"];
 
 
     private static Dictionary<string, object?> Payload() => new()
@@ -194,10 +194,10 @@ public class UserPreferencesHttpIntegrationTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
     [Theory]
-    [InlineData("GetAll", "GET", "/v1/user-preferences")]
-    [InlineData("GetBy", "GET", "/v1/user-preferences/{id}")]
-    [InlineData("GetBy", "GET", "/v1/user-preferences/user/17")]
-    [InlineData("GetPaged", "GET", "/v1/user-preferences/paged")]
+    [InlineData("Read", "GET", "/v1/user-preferences")]
+    [InlineData("Read", "GET", "/v1/user-preferences/{id}")]
+    [InlineData("Read", "GET", "/v1/user-preferences/user/17")]
+    [InlineData("Read", "GET", "/v1/user-preferences/paged")]
     [InlineData("Create", "POST", "/v1/user-preferences")]
     [InlineData("Update", "PUT", "/v1/user-preferences/{id}")]
     [InlineData("Activate", "PATCH", "/v1/user-preferences/{id}/activate")]
