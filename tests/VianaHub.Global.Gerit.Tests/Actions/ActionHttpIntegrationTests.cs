@@ -100,7 +100,9 @@ public sealed class ActionHttpIntegrationTests
         using var legacy = host.Client(["GetAll"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await legacy.GetAsync("/v1/actions/")).StatusCode);
         using var legacyImport = host.Client(["BulkUpload"]);
-        Assert.Equal(HttpStatusCode.Forbidden, (await legacyImport.PostAsync("/v1/actions/bulk-upload", new MultipartFormDataContent())).StatusCode);
+        using var legacyImportContent = new MultipartFormDataContent();
+        using var legacyImportResponse = await legacyImport.PostAsync("/v1/actions/bulk-upload", legacyImportContent);
+        Assert.Equal(HttpStatusCode.Forbidden, legacyImportResponse.StatusCode);
     }
 
     [Fact]
