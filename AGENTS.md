@@ -1,6 +1,6 @@
 # Gerit API — Backend
 
-Aplicar integralmente a governança comum em `C:\git\Gerit\AGENTS.md` (leitura explícita, inclusive quando a execução ocorre em worktree). Este documento contém somente as particularidades da API. A baseline de stack/persistência abaixo descreve o código existente; confirmar versões e dependências no código vigente. Uma migração de provider expressamente autorizada deve preservar contratos, segurança e invariantes, sem assumir que a baseline SQL Server já foi substituída.
+Aplicar integralmente a [governança comum](docs/governance/workspace/AGENTS.md) e o [Playbook Gerit](docs/governance/workspace/GERIT_PLAYBOOK.md), inclusive em checkouts isolados. No workspace unificado, conferir a cópia operacional e a fonte canônica no Web. Se uma instrução obrigatória estiver ausente, identificar a lacuna e impedir apenas a operação dependente. A portabilidade documental não autoriza execução Cloud. Este documento contém somente as particularidades do API. A baseline de stack/persistência abaixo descreve o código existente. Confirmar versões e dependências no código vigente. Uma migração de provider expressamente autorizada deve preservar contratos, segurança e invariantes, sem assumir que a baseline SQL Server já foi substituída.
 
 API backend da Gerit, construída com **.NET 10**, seguindo **Arquitetura Hexagonal**, **DDD**, **SOLID** e **Clean Architecture**.
 
