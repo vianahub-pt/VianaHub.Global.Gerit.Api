@@ -54,7 +54,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Deploy to selected VPS
-        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           GERIT_IMAGE: ${{ needs.build.outputs.image }}
           GERIT_DOMAIN: ${{ vars.GERIT_DOMAIN }}
