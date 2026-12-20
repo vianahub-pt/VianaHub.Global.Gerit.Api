@@ -45,7 +45,7 @@ jobs:
   deploy:
     name: Deploy Gerit image
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       # Push em main sempre implanta VianaHub; dispatch usa o Environment escolhido.
       name: ${{ github.event_name == 'push' && 'production-vianahub' || inputs.target_environment }}
@@ -54,7 +54,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Deploy to selected VPS
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         env:
           GERIT_IMAGE: ${{ needs.build.outputs.image }}
           GERIT_DOMAIN: ${{ vars.GERIT_DOMAIN }}
