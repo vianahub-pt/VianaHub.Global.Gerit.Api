@@ -42,7 +42,7 @@ jobs:
           fi
 
       - name: Restore solution
-        run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror
+        run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror -p:NuGetAudit=true -p:NuGetAuditMode=all
 
       - name: Verify formatting of changed C# files
         if: github.event_name == 'pull_request'
@@ -77,7 +77,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore solution
-        run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror
+        run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror -p:NuGetAudit=true -p:NuGetAuditMode=all
 
       - name: Build Release (zero warning gate)
         run: dotnet build VianaHub.Global.Gerit.sln --configuration Release --no-restore --no-incremental -warnaserror
@@ -139,7 +139,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore solution
-        run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror
+        run: dotnet restore VianaHub.Global.Gerit.sln -warnaserror -p:NuGetAudit=true -p:NuGetAuditMode=all
 
       - name: Build Release (zero warning gate)
         run: dotnet build VianaHub.Global.Gerit.sln --configuration Release --no-restore --no-incremental -warnaserror
